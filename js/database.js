@@ -638,6 +638,28 @@
     /* wipe everything (used only from explicit "reset" in settings and from
        restore, requires typed confirmation in the UI). Clears every store —
        including the v3 procurement stores — and resets all sequences. */
+    /* Which account this device's store belongs to. Kept in localStorage so
+       it is readable before the first open. */
+    owner() { try { return global.localStorage.getItem('agrima.db.owner') || ''; } catch (e) { return ''; } },
+    setOwner(id) { try { global.localStorage.setItem('agrima.db.owner', id || ''); } catch (e) { /* ignore */ } },
+
+    /* Empty the given stores for an account switch. No tombstones and no
+       outbox entries: nothing here may ever be pushed to the server as a
+       deletion, because these rows belong to the account that just left. */
+    hardClearStores(names) {
+      const list = (names || []).filter(Boolean);
+      if (!list.length) return Promise.resolve(0);
+      return open().then((db) => new Promise((resolve, reject) => {
+        const usable = list.filter((n) => db.objectStoreNames.contains(n));
+        if (!usable.length) { resolve(0); return; }
+        const t = db.transaction(usable, 'readwrite');
+        usable.forEach((n) => t.objectStore(n).clear());
+        t.oncomplete = () => resolve(usable.length);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error || new Error('clear aborted'));
+      }));
+    },
+
     wipeAll() {
       return Promise.all([
         DB.clear('products'), DB.clear('transactions'), DB.clear('audit'),
