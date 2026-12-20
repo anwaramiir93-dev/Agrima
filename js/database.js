@@ -302,7 +302,7 @@
   }
 
   /* single-record write that also queues the change for the cloud */
-  function writeOne(store, value, method) {
+  function writeOne(store, value, method, skipQueue) {
     if (!SYNCABLE_STORES.has(store) || !value || typeof value !== 'object') {
       return tx(store, 'readwrite', (st) => st[method](value));
     }
@@ -317,12 +317,18 @@
         key = req.result;
         /* مؤشرات السحب خاصة بالجهاز: لا تدخل قائمة الرفع أبدًا */
         const deviceOnly = store === 'settings' && String(value.key || '').indexOf('syncCursor:') === 0;
-        if (!deviceOnly) queueOutbox(t, store, 'upsert', value.sid, value);
+        if (!deviceOnly && !skipQueue) queueOutbox(t, store, 'upsert', value.sid, value);
       };
       t.oncomplete = () => { notifyWrite(); resolve(key); };
       t.onerror = () => reject(t.error);
       t.onabort = () => reject(t.error || new Error('write aborted'));
     }));
+  }
+
+  /* الخادم أولًا: عند تسجيل الدخول تكون الكتابة مؤكَّدة من الخادم قبل أن
+     تُعتبر تمت، والمخزن المحلي ذاكرة قراءة تُحدَّث من ردّ الخادم. */
+  function serverFirstOn() {
+    return !!(global.CLOUD && global.CLOUD.serverFirst && global.CLOUD.serverFirst());
   }
 
   const DB = {
@@ -348,9 +354,30 @@
     },
     get: (store, key) => tx(store, 'readonly', (st) => st.get(key)),
     count: (store) => tx(store, 'readonly', (st) => st.count()),
-    put: (store, val) => writeOne(store, stampSyncRecord(store, val, false), 'put'),
-    add: (store, val) => writeOne(store, stampSyncRecord(store, val, false), 'add'),
+    put: (store, val) => {
+      const row = stampSyncRecord(store, val, false);
+      if (SYNCABLE_STORES.has(store) && serverFirstOn()) {
+        return global.CLOUD.serverWrite(store, 'upsert', row)
+          .then((res) => writeOne(store, Object.assign({}, row, { sid: res.sid }), 'put', true));
+      }
+      return writeOne(store, row, 'put');
+    },
+    add: (store, val) => {
+      const row = stampSyncRecord(store, val, false);
+      if (SYNCABLE_STORES.has(store) && serverFirstOn()) {
+        return global.CLOUD.serverWrite(store, 'upsert', row)
+          .then((res) => writeOne(store, Object.assign({}, row, { sid: res.sid }), 'add', true));
+      }
+      return writeOne(store, row, 'add');
+    },
     del(store, key) {
+      if (SYNCABLE_STORES.has(store) && serverFirstOn()) {
+        return DB.get(store, key).then((row) => {
+          if (!row || !row.sid) return DB.atomic([store], (t) => { t.objectStore(store).delete(key); return true; });
+          return global.CLOUD.serverWrite(store, 'delete', row).then(() =>
+            DB.atomic([store], (t) => { t.objectStore(store).delete(key); return true; }));
+        });
+      }
       if (SYNCABLE_STORES.has(store)) {
         return DB.atomic([store], (t) => { t.objectStore(store).delete(key); return true; });
       }
@@ -367,15 +394,37 @@
         t.onabort = () => reject(t.error || new Error('IndexedDB delete aborted'));
       }));
     },
-    /* تفريغ محلي فقط: لا يمسح صفوفًا على الخادم ولا يدخل قائمة الرفع.
-       تفريغ الجهاز كان يتحول إلى حذف حقيقي لبيانات المستخدم على الخادم. */
     clear(store) {
+      if (SYNCABLE_STORES.has(store)) {
+        return DB.atomic([store], (t) => {
+          const st = t.objectStore(store);
+          const req = st.getAll();
+          req.onsuccess = () => {
+            const tomb = t.objectStore('tombstones');
+            (req.result || []).forEach((row) => {
+              if (row.sid) {
+                tomb.put({ id: store + '|' + row.sid, store, sid: row.sid, at: new Date().toISOString() });
+                queueOutbox(t, store, 'delete', row.sid, null);
+              }
+            });
+            st.clear();
+          };
+          return true;
+        });
+      }
       return tx(store, 'readwrite', (st) => st.clear());
     },
 
     /* Atomic bulk import: runs inside ONE IndexedDB transaction so a failure
        rolls everything back (no partial imports). */
     bulkPut(store, items) {
+      if (SYNCABLE_STORES.has(store) && serverFirstOn() && items && items.length) {
+        return global.CLOUD.serverWriteMany(store, items.map((x) => stampSyncRecord(store, x, false)))
+          .then((confirmed) => DB.bulkPutLocal(store, confirmed));
+      }
+      return DB.bulkPutLocal(store, items);
+    },
+    bulkPutLocal(store, items) {
       const syncable = SYNCABLE_STORES.has(store);
       const scope = syncable ? [store, 'outbox'] : store;
       return open().then((db) => new Promise((resolve, reject) => {
