@@ -124,8 +124,42 @@
     } catch (e) { return Promise.resolve(); }
   }
 
+  /* أرقام المستندات لا تنزل أبدًا: لو الملف القديم فيه رقم أقل أو فاضي،
+     نُبقي الرقم الموجود على الجهاز. الرقم اللي طلع على ورق مش ممكن يتكرر. */
+  const COUNTER_KEYS = ['docSeqTax', 'docSeqNontax', 'rollSeq', 'purchaseSeq', 'supplierSeq', 'returnSeq', 'reelSeq', 'txSeq'];
+  const asNumber = (v) => {
+    if (v == null || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  async function readCounters() {
+    const out = {};
+    try {
+      const rows = (await global.DB.getAll('settings')) || [];
+      rows.forEach((row) => {
+        if (row && COUNTER_KEYS.indexOf(String(row.key)) !== -1) out[String(row.key)] = row.value;
+      });
+    } catch (e) { /* no settings yet */ }
+    return out;
+  }
+  async function keepCounters(existing) {
+    const keys = Object.keys(existing || {});
+    if (!keys.length) return;
+    for (const key of keys) {
+      const before = asNumber(existing[key]);
+      let row = null;
+      try { row = await global.DB.get('settings', key); } catch (e) { row = null; }
+      const after = row ? asNumber(row.value) : null;
+      if (before == null) continue;
+      if (after == null || after < before) {
+        await global.DB.put('settings', Object.assign({}, row || {}, { key: key, value: before }));
+      }
+    }
+  }
+
   async function apply(parsed) {
     await downloadSafetyCopy();
+    const counters = await readCounters();
     await global.DB.wipeAll();
     for (const s of STORES) {
       const rows = parsed.stores[s];
@@ -139,6 +173,7 @@
     if (Array.isArray(parsed.stores.settings)) {
       for (const row of parsed.stores.settings) await global.DB.put('settings', row);
     }
+    await keepCounters(counters);
     Object.keys(parsed.ls).forEach((k) => {
       try { global.localStorage.setItem(k, JSON.stringify(parsed.ls[k])); } catch (e) { /* quota */ }
     });
