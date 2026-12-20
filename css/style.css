@@ -1798,3 +1798,12 @@ body.modal-open { overflow: hidden; }
 .imp-recon { margin: 0 0 .5rem; }
 .imp-recon th { font-size: .78rem; color: var(--text-2); }
 .imp-remove { margin: 0 0 .9rem; }
+
+/* ---- قسم البيانات: عناوين المجموعات وشريط المزامنة ---- */
+.data-h { margin: 1.15rem 0 .55rem; font-size: .95rem; font-weight: 700; color: var(--text-2); }
+.data-h:first-of-type { margin-top: .15rem; }
+.sync-head { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
+.sync-head strong { font-size: 1.35rem; color: var(--primary-dark); }
+.sync-bar { height: 10px; border-radius: 999px; background: var(--brand-soft); overflow: hidden; margin-bottom: .45rem; }
+.sync-bar span { display: block; height: 100%; background: var(--primary); border-radius: 999px; transition: width .45s ease; }
+.data-links { margin-top: 1rem; }
