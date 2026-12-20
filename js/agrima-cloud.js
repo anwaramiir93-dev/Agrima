@@ -580,7 +580,11 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           pushError(state.error);
         }
       }
-      const stillWaiting = await global.DB.outboxCount().catch(() => 0);
+      let stillWaiting = 0;
+      try {
+        const waiting = (await global.DB.outboxList(1000)) || [];
+        stillWaiting = waiting.filter((e) => !(e.store === 'settings' && isLocalSetting(e.payload && e.payload.key != null ? e.payload.key : e.sid))).length;
+      } catch (e) { stillWaiting = 0; }
       if (stillWaiting > 0 && !state.error) {
         state.error = 'STUCK ' + stillWaiting + ' rows waiting — ' + T('لم تُرفع بعد', 'not uploaded yet');
       }
