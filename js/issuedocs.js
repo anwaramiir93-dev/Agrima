@@ -192,7 +192,7 @@
 
   const clsBadge = (cls) => {
     if (!cls) return `<span class="muted small">—</span>`;
-    return `<span class="badge ${cls === 'ض' ? 'badge-tax' : 'badge-nontax'}">${CLS_LABEL[cls]}</span>`;
+    return `<span class="badge ${cls === 'ض' ? 'badge-tax' : 'badge-nontax'}">${CLS_LABEL[cls] || '—'}</span>`;
   };
   const statusBadge = (st) => st === 'draft'
     ? `<span class="badge badge-draft">${ar() ? 'مسودة — غير معتمدة' : 'draft'}</span>`
@@ -251,7 +251,7 @@
         case 0: return d.permitNo || '—';
         case 1: return d.customer || '';
         case 2: return d.date || '';
-        case 3: return d.cls ? CLS_LABEL[d.cls] : '—';
+        case 3: return (d.cls && CLS_LABEL[d.cls]) || '—';
         case 4: return d.kind === 'permit' ? (d.status === 'draft' ? 'مسودة — غير معتمدة' : 'معتمد') : 'مستورد';
         case 5: return String(d.totalRolls || 0);
         case 6: return d.totalWeightKg == null ? 'تقديري' : String(d.totalWeightKg);
@@ -495,7 +495,7 @@
       const rows = [];
       for (const d of docs) {
         for (const l of d.lines) {
-          rows.push([d.permitNo || '', d.customer, d.date, d.cls ? CLS_LABEL[d.cls] : '',
+          rows.push([d.permitNo || '', d.customer, d.date, (d.cls && CLS_LABEL[d.cls]) || '',
             d.status === 'draft' ? (ar() ? 'مسودة' : 'draft') : (d.kind === 'permit' ? (ar() ? 'معتمد' : 'approved') : (ar() ? 'مستورد' : 'imported')),
             l.family, l.gsm == null ? '' : l.gsm, l.size, l.qty,
             l.weightKg != null ? l.weightKg : '']);
@@ -1013,7 +1013,7 @@
           <div class="rp-head">
             <div class="rp-co">${esc(company)}</div>
             <div class="rp-title">${ar() ? 'إذن صرف مخزني' : 'Stock Issue Voucher'}</div>
-            <div class="rp-sub"><div>${t('docNo')}: <strong>${esc(d.permitNo || '—')}</strong> — ${t('classification')}: <strong>${d.cls ? CLS_LABEL[d.cls] : '—'}</strong> — ${ar() ? 'الحالة' : 'Status'}: <strong>${isDraft ? (ar() ? 'مسودة' : 'DRAFT') : (d.kind === 'permit' ? (ar() ? 'معتمد' : 'APPROVED') : (ar() ? 'مستورد' : 'IMPORTED'))}</strong></div></div>
+            <div class="rp-sub"><div>${t('docNo')}: <strong>${esc(d.permitNo || '—')}</strong> — ${t('classification')}: <strong>${(d.cls && CLS_LABEL[d.cls]) || '—'}</strong> — ${ar() ? 'الحالة' : 'Status'}: <strong>${isDraft ? (ar() ? 'مسودة' : 'DRAFT') : (d.kind === 'permit' ? (ar() ? 'معتمد' : 'APPROVED') : (ar() ? 'مستورد' : 'IMPORTED'))}</strong></div></div>
           </div>
           <table class="doc-meta">
             <tbody><tr>
