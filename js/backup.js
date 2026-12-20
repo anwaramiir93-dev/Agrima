@@ -9,11 +9,14 @@
 
   /* ================= Excel import dialog with preview ================= */
 
-  function openImportDialog(replaceMode) {
+  function openImportDialog() {
     const node = el(`<div class="import-dialog">
       <p class="muted">${lang()
-        ? 'ارفع ملف الإكسل (نفس بنية ملف "الرصيد 2025.xlsx"). سيتم كشف التكرارات تلقائيًا وعرض معاينة قبل الحفظ.'
-        : 'Upload the Excel file (same structure as the original). Duplicates are detected and a preview is shown before saving.'}</p>
+        ? 'ارفع ملف «الرصيد 2025.xlsx». سيُقرأ الملف كاملًا، ثم ترى بالأسفل ما سيُكتب وما سيُزال قبل أن تضغط الزر.'
+        : 'Upload the balance file. It is read in full, and below you see what will be written and what will be removed before you press the button.'}</p>
+      <p class="import-note">${lang()
+        ? 'الاستبدال يمسح الحركات والأصناف على هذا الجهاز وعلى الخادم، ويكتب محتوى الملف كما هو. الرولات والبكر وأذون الصرف والعملاء والمشتريات لا تُمسّ.'
+        : 'Replace clears the movements and products on this device and on the server, then writes exactly what the file holds. Rolls, reels, permits, customers and procurement are not touched.'}</p>
       <div class="import-zone" id="imp-zone">
         <input type="file" id="imp-file" accept=".xlsx,.xls" hidden>
         <div class="drop-hint">📁 ${lang() ? 'اختر ملف الإكسل أو اسحبه هنا' : 'Choose the Excel file or drop it here'}</div>
@@ -22,11 +25,11 @@
       <div id="imp-preview"></div>
       <div class="form-error" id="imp-error"></div>
       <div class="confirm-actions">
-        <button class="btn btn-primary" id="imp-commit" disabled>${replaceMode ? (lang() ? 'استبدال بيانات الرصيد' : 'Replace balance data') : (lang() ? 'حفظ السجلات الجديدة' : 'Save new records')}</button>
+        <button class="btn btn-primary" id="imp-commit" disabled>${lang() ? 'استبدال بيانات الرصيد بهذا الملف' : 'Replace balance data with this file'}</button>
         <button class="btn btn-ghost" id="imp-cancel">${t('cancel')}</button>
       </div></div>`);
     openModal(node, {
-      title: replaceMode ? (lang() ? 'استيراد مع استبدال بيانات الرصيد' : 'Import (replace balance data)') : (lang() ? 'استيراد ملف الإكسل' : 'Import Excel file'),
+      title: lang() ? 'استيراد ملف الرصيد' : 'Import the balance file',
       wide: true,
     });
 
@@ -50,14 +53,6 @@
         const buf = await file.arrayBuffer();
         /* بصمة الملف لمنع الاستيراد المكرر (SHA-256 للمحتوى الفعلي) */
         const fingerprint = await global.EXCEL.fileFingerprint(buf);
-        const already = await global.EXCEL.checkFileImported(fingerprint);
-        if (already && !replaceMode) {
-          errBox.textContent = lang()
-            ? `⛔ هذا الملف نفسه تم استيراده سابقًا (${new Date(already.at).toLocaleString('ar-EG')}): ${already.fileName}. الاستيراد المتكرر يمنع مضاعفة الرصيد — لتحديث الحركات استخدم الملف المحدّث (بصمته مختلفة) وسيُضاف الجديد فقط.`
-            : 'This exact file was already imported. Re-importing the same file is blocked to prevent stock duplication.';
-          commitBtn.disabled = true;
-          return;
-        }
         /* NOTE: read WITHOUT cellDates → date cells arrive as Excel serial
            numbers, which excelDateToStr converts deterministically in UTC
            (no timezone drift). */
@@ -81,7 +76,19 @@
     function renderPreview() {
       const s = parsed.stats;
       const box = node.querySelector('#imp-preview');
+      const willRemoveTx = Math.max(0, existing.tx.length - cls.dupTx.length);
+      const willRemoveProd = Math.max(0, existing.prod.length - cls.existingProdKept.length);
       box.innerHTML = `
+        <table class="data-table imp-recon">
+          <thead><tr><th></th><th class="num">${lang() ? 'في الملف' : 'In the file'}</th><th class="num">${lang() ? 'على هذا الجهاز الآن' : 'On this device now'}</th><th class="num">${lang() ? 'بعد الاستبدال' : 'After replace'}</th></tr></thead>
+          <tbody>
+            <tr><td>${lang() ? 'الحركات' : 'Movements'}</td><td class="num">${fmtNum(parsed.transactions.length)}</td><td class="num">${fmtNum(existing.tx.length)}</td><td class="num"><strong>${fmtNum(parsed.transactions.length)}</strong></td></tr>
+            <tr><td>${lang() ? 'الأصناف' : 'Products'}</td><td class="num">${fmtNum(parsed.products.length)}</td><td class="num">${fmtNum(existing.prod.length)}</td><td class="num"><strong>${fmtNum(parsed.products.length)}</strong></td></tr>
+          </tbody>
+        </table>
+        <p class="muted small imp-remove">${lang()
+          ? `سيُزال من هذا الجهاز ما لا يوجد في الملف: ${fmtNum(willRemoveTx)} حركة و ${fmtNum(willRemoveProd)} صنفًا.`
+          : `Removed from this device because the file does not contain it: ${fmtNum(willRemoveTx)} movements and ${fmtNum(willRemoveProd)} products.`}</p>
         <div class="import-stats">
           <div class="imp-line"><strong>${lang() ? 'الورق المكتشفة' : 'Sheets found'}:</strong> ${s.sheets.map(esc).join(' · ')}
             ${s.balanceSheetFound ? '✓' : '⚠'} ${s.txSheetFound ? '✓' : '⚠'}</div>
@@ -110,33 +117,7 @@
       /* بوابة الجهاز: الاستيراد العادي (بدون استبدال) لا يُسمح به إذا كان هذا
          الجهاز لا يطابق الخادم، لأن الفرق بينهما يُنتج صفوفًا مكرّرة لا يمكن
          تمييزها لاحقًا. الاستبدال يبقى مسموحًا لأنه يمحو النطاق أولًا. */
-      if (!replaceMode) {
-        if (fingerprint) {
-          let prev = null;
-          try { prev = await global.EXCEL.checkFileImported(fingerprint); } catch (e) { prev = null; }
-          if (prev) {
-            toast(lang()
-              ? `هذا الملف نفسه استُورد من قبل (${String(prev.at || '').slice(0, 16).replace('T', ' ')}). استخدم «استيراد مع الاستبدال» إن أردت إعادة تطبيقه.`
-              : `This exact file was already imported (${String(prev.at || '').slice(0, 16).replace('T', ' ')}). Use Import and replace to apply it again.`, 'err', 9000);
-            return;
-          }
-        }
-        if (global.CLOUD && global.CLOUD.checkCountsNow) {
-          commitBtn.disabled = true;
-          let bad = null;
-          try { bad = await global.CLOUD.checkCountsNow(); } catch (e) { bad = null; }
-          commitBtn.disabled = false;
-          const keys = bad ? Object.keys(bad) : [];
-          if (keys.length) {
-            const detail = keys.map((k) => `${k} ${fmtNum(bad[k].local)}/${fmtNum(bad[k].server)}`).join('، ');
-            toast(lang()
-              ? `الجهاز لا يطابق الخادم (${detail}). استخدم «استيراد مع الاستبدال»، أو أفرغ بيانات الجهاز ثم أعد المزامنة قبل الاستيراد.`
-              : `This device does not match the server (${detail}). Use Import and replace, or clear this device and sync before importing.`, 'err', 12000);
-            return;
-          }
-        }
-      }
-      if (replaceMode) {
+      {
         const ok = await confirmDialog({
           title: lang() ? '⚠ استبدال بيانات الرصيد' : 'Replace balance data',
           message: lang()
@@ -148,7 +129,7 @@
       }
       commitBtn.disabled = true;
       try {
-        const res = await global.EXCEL.commitImport(parsed, existing.tx, existing.prod, replaceMode);
+        const res = await global.EXCEL.commitImport(parsed, existing.tx, existing.prod, true);
         closeModal();
         toast(lang()
           ? `تم الاستيراد: ${fmtNum(res.importedTx)} حركة جديدة، ${fmtNum(res.importedProd)} صنف جديد — تم تخطي التكرارات`
@@ -255,8 +236,7 @@
           <h3>📥 ${lang() ? 'استيراد ملف الإكسل' : 'Import Excel file'}</h3>
           <p class="muted">${lang() ? 'استيراد الملف الأصلي أو ملفات محدثة — مع كشف التكرارات ومعاينة قبل الحفظ. لا يتم حذف أي سجل تاريخي.' : 'Import the original or updated files — duplicates are detected, preview before saving. Historical records are never deleted.'}</p>
           <div class="btn-row">
-            <button class="btn btn-primary" id="bk-import">📥 ${lang() ? 'استيراد وإضافة' : 'Import & merge'}</button>
-            <button class="btn btn-warn" id="bk-import-replace">♻️ ${lang() ? 'استيراد مع الاستبدال' : 'Import & replace'}</button>
+            <button class="btn btn-warn" id="bk-import-replace">♻️ ${lang() ? 'استيراد ملف الرصيد' : 'Import the balance file'}</button>
           </div>
           <div id="bk-lastimport" class="muted small"></div>
         </div>
@@ -284,8 +264,7 @@
         </div>
       </div>`;
 
-    host.querySelector('#bk-import').addEventListener('click', () => openImportDialog(false));
-    host.querySelector('#bk-import-replace').addEventListener('click', () => openImportDialog(true));
+    host.querySelector('#bk-import-replace').addEventListener('click', () => openImportDialog());
     host.querySelector('#bk-exp-inv').addEventListener('click', () => {
       global.EXCEL.exportInventoryBuckets([...App.state.balancesW.values()], App.state.settings.weightFactor);
       toast(lang() ? 'تم التنزيل' : 'downloaded', 'ok');
@@ -554,8 +533,7 @@
           <p class="muted small">${lang() ? 'يستورد شيت «انتاج و مبيعات» كاملًا (رصيد أول المدة + الإنتاج + الصرف) وشيت «الرصيد» كقائمة أصناف مرجعية. الرصيد يُحسب من الحركات ولا يُجمع أبدًا مع ملف التفاصيل. بصمة الملف تمنع إعادة استيراد الملف نفسه، والصفوف المكررة تُتخطى تلقائيًا.'
             : 'Imports the movements sheet (opening + production + dispatch). Balance is computed from movements only.'}</p>
           <div class="btn-row">
-            <button class="btn btn-primary" id="ie-bal">📥 ${lang() ? 'استيراد وإضافة' : 'Import & merge'}</button>
-            <button class="btn btn-warn" id="ie-bal-replace">♻️ ${lang() ? 'استيراد مع الاستبدال' : 'Import & replace'}</button>
+            <button class="btn btn-warn" id="ie-bal-replace">♻️ ${lang() ? 'استيراد ملف الرصيد' : 'Import the balance file'}</button>
           </div>
         </div>
         <div class="card">
@@ -590,8 +568,7 @@
           : `Last details import: ${li.at} — ${li.fileName}`;
       }
     });
-    host.querySelector('#ie-bal').addEventListener('click', () => openImportDialog(false));
-    host.querySelector('#ie-bal-replace').addEventListener('click', () => openImportDialog(true));
+    host.querySelector('#ie-bal-replace').addEventListener('click', () => openImportDialog());
     host.querySelector('#ie-wh').addEventListener('click', () => openWarehouseDialog());
     host.querySelector('#ie-exp-inv').addEventListener('click', () => {
       global.EXCEL.exportInventoryBuckets([...App.state.balancesW.values()], App.state.settings.weightFactor);
