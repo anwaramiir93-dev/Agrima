@@ -519,58 +519,6 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     return sent;
   }
 
-  /* ------------------------------------------------------- server-first writes
-     الخادم هو المصدر: لا تُعتبر الكتابة تمت حتى يؤكدها. الجهاز يصبح ذاكرة
-     قراءة فقط تُبنى من الخادم، ولا صف محلي يسبق الخادم. */
-  function serverFirst() {
-    try {
-      return !!(CFG && state.signedIn && (typeof navigator === 'undefined' || navigator.onLine !== false));
-    } catch (e) { return false; }
-  }
-
-  async function serverWrite(store, op, row) {
-    const table = tableFor(store);
-    const tok = await accessToken();
-    const sid = (row && row.sid) || (global.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
-    const at = new Date().toISOString();
-    if (op === 'delete') {
-      const r = await rest(table + '?sid=eq.' + encodeURIComponent(sid), {
-        method: 'PATCH',
-        body: { deleted: true, updated_at: at },
-        headers: { Prefer: 'return=minimal', Authorization: 'Bearer ' + tok },
-      });
-      return { ok: true, sid, row };
-    }
-    const record = Object.assign({}, row, { sid });
-    const written = await rest(table + '?on_conflict=sid&select=sid', {
-      method: 'POST',
-      body: [buildRow(store, record, { sid, at })],
-      headers: { Prefer: 'resolution=merge-duplicates,return=representation', Authorization: 'Bearer ' + tok },
-    });
-    if (!Array.isArray(written) || written.length !== 1) throw new Error('SERVER_NOT_CONFIRMED');
-    return { ok: true, sid, row: record };
-  }
-
-  async function serverWriteMany(store, rows) {
-    const table = tableFor(store);
-    const tok = await accessToken();
-    const at = new Date().toISOString();
-    const list = (rows || []).map((r) => Object.assign({}, r, {
-      sid: r.sid || (global.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
-    }));
-    for (let i = 0; i < list.length; i += PUSH_CHUNK) {
-      const chunk = list.slice(i, i + PUSH_CHUNK);
-      const written = await rest(table + '?on_conflict=sid&select=sid', {
-        method: 'POST',
-        body: chunk.map((r) => buildRow(store, r, { sid: r.sid, at })),
-        headers: { Prefer: 'resolution=merge-duplicates,return=representation', Authorization: 'Bearer ' + tok },
-      });
-      const landed = Array.isArray(written) ? written.length : 0;
-      if (landed < chunk.length) throw new Error('SHORT_WRITE ' + landed + '/' + chunk.length + ' ' + table);
-    }
-    return list;
-  }
-
   /* ------------------------------------------------------------- pulling */
   const canRead = (store) => state.read.indexOf(store) !== -1;
 
@@ -901,7 +849,6 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     adminExists,
     bootstrapAdmin,
     checkCountsNow: checkCounts,
-    serverFirst, serverWrite, serverWriteMany,
     syncProgress,
     errorLog: () => errorLog.slice()
   };
