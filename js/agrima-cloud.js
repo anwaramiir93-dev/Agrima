@@ -816,6 +816,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     admin,
     adminExists,
     bootstrapAdmin,
+    checkCountsNow: checkCounts,
     errorLog: () => errorLog.slice()
   };
 
