@@ -1807,3 +1807,8 @@ body.modal-open { overflow: hidden; }
 .sync-bar { height: 10px; border-radius: 999px; background: var(--brand-soft); overflow: hidden; margin-bottom: .45rem; }
 .sync-bar span { display: block; height: 100%; background: var(--primary); border-radius: 999px; transition: width .45s ease; }
 .data-links { margin-top: 1rem; }
+
+/* ثلاث بطاقات في صفّ واحد على الشاشة الكبيرة */
+.grid-3 { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }
