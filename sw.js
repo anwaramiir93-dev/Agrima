@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v77-ui';
+const CACHE = 'agrima-v78-ui';
 
 const PRECACHE = [
   './',
@@ -16,7 +16,7 @@ const PRECACHE = [
   './css/style.css',
   './js/customer-profiles.js',
   './css/print.css?v=v51-printfill',
-  './css/ui-system.css?v=v8-ui',
+  './css/ui-system.css?v=v9-ui',
   './css/monthly-loading.css',
   './css/monthly-production.css',
   './assets/fonts/cairo-arabic.woff2',
@@ -25,12 +25,12 @@ const PRECACHE = [
   './js/calculations.js',
   './js/database.js?v=v59-cloud',
   './js/agrima-cloud.js',
-  './js/agrima-ui.js?v=v8-ui',
+  './js/agrima-ui.js?v=v9-ui',
   './js/agrima-legacy-import.js?v=v1',
   './js/permissions.js?v=v59-cloud',
   './js/ui.js',
   './js/table-filters.js',
-  './js/transactions.js',
+  './js/transactions.js?v=v51-clsguard',
   './js/excel.js',
   './js/app.js?v=v57-products',
   './js/users.js',
@@ -38,14 +38,14 @@ const PRECACHE = [
   './js/inventory.js?v=v57-products',
   './js/quality-issues.js',
   './js/monthly-loading.js?v=v57-products',
-  './js/issuedocs.js?v=v57-products',
+  './js/issuedocs.js?v=v58-clsguard',
   './js/reservations.js?v=v57-products',
   './js/daily-production.js',
   './js/monthly-production.js',
   './js/daily-production-comparison.js',
   './js/monthly-outlog.js',
   './js/reservations-print.js',
-  './js/reports.js?v=v60-printfill2',
+  './js/reports.js?v=v61-clsguard',
   './js/backup.js?v=v84-backup-complete',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
