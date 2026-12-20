@@ -149,14 +149,21 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
 
   async function rest(path, opts, anon) {
     opts = opts || {};
-    const run = (t) => fetch(CFG.url + '/rest/v1/' + path, {
-      method: opts.method || 'GET',
-      headers: Object.assign({
-        apikey: CFG.key,
-        'Content-Type': 'application/json'
-      }, t ? { Authorization: 'Bearer ' + t } : {}, opts.headers || {}),
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body)
-    });
+    /* مهلة صريحة: طلب معلّق لا يُعتبر نجاحًا أبدًا */
+    const run = (t) => {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 25000) : null;
+      const pr = fetch(CFG.url + '/rest/v1/' + path, {
+        method: opts.method || 'GET',
+        headers: Object.assign({
+          apikey: CFG.key,
+          'Content-Type': 'application/json'
+        }, t ? { Authorization: 'Bearer ' + t } : {}, opts.headers || {}),
+        body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+        signal: ctl ? ctl.signal : undefined
+      });
+      return timer ? pr.finally(() => clearTimeout(timer)) : pr;
+    };
     let token = anon ? null : await accessToken();
     let res = await run(token);
     if (!anon && res.status === 401) {           /* token expired mid-flight */
@@ -420,11 +427,18 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       for (let i = 0; i < bucket.rows.length; i += PUSH_CHUNK) {
         const chunk = bucket.rows.slice(i, i + PUSH_CHUNK);
         try {
-          await rest(table + '?on_conflict=' + conflict, {
+          const sel = bucket.store === 'settings' ? 'key' : 'sid';
+          const written = await rest(table + '?on_conflict=' + conflict + '&select=' + sel, {
             method: 'POST',
             body: chunk.map((c) => c.row),
-            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' }
           });
+          const landed = Array.isArray(written) ? written.length : 0;
+          if (landed < chunk.length) {
+            /* الخادم لم يؤكد كل الصفوف: تبقى في الانتظار ولا تُمسح */
+            state.error = 'SHORT_WRITE ' + landed + '/' + chunk.length + ' ' + table;
+            break;
+          }
           chunk.forEach((c) => done.push(c.id));
           sent += chunk.length;
         } catch (err) {
@@ -566,7 +580,11 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           pushError(state.error);
         }
       }
-      state.lastSync = new Date().toISOString();
+      const stillWaiting = await global.DB.outboxCount().catch(() => 0);
+      if (stillWaiting > 0 && !state.error) {
+        state.error = 'STUCK ' + stillWaiting + ' rows waiting — ' + T('لم تُرفع بعد', 'not uploaded yet');
+      }
+      if (!state.error) state.lastSync = new Date().toISOString();
     } catch (err) {
       state.error = err.message || String(err);
       pushError(state.error);
@@ -700,7 +718,10 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           chip.classList.remove('is-off');
           chip.classList.toggle('is-syncing', !!s.syncing);
           const pend = Number(s.pending) || 0;
-          chip.textContent = s.syncing ? '◌' : (pend ? '☁' + pend : '☁✓');
+          const stuck = !!s.error && s.error !== 'offline';
+          chip.classList.toggle('is-err', stuck);
+          chip.classList.toggle('is-ok', !s.syncing && !stuck && !pend);
+          chip.textContent = s.syncing ? '◌' : (stuck ? '☁⚠' : (pend ? '☁' + pend : '☁✓'));
           const last = s.lastSync ? new Date(s.lastSync).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
           let title = (s.syncing ? T('المزامنة جارية…', 'Sync running…') : (T('آخر مزامنة: ', 'Last sync: ') + last));
           if (pend) title += '\n' + pend + T(' عملية في الانتظار', ' pending');
