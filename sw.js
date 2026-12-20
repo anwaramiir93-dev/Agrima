@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v93-data';
+const CACHE = 'agrima-v94-excel';
 
 const PRECACHE = [
   './',
@@ -31,7 +31,7 @@ const PRECACHE = [
   './js/ui.js',
   './js/table-filters.js',
   './js/transactions.js?v=v51-clsguard',
-  './js/excel.js?v=v51-importkey',
+  './js/excel.js?v=v52-fullexport',
   './js/app.js?v=v58-dashgrid',
   './js/users.js',
   './js/rolls.js?v=v57-products',
@@ -46,7 +46,7 @@ const PRECACHE = [
   './js/monthly-outlog.js',
   './js/reservations-print.js',
   './js/reports.js?v=v61-clsguard',
-  './js/backup.js?v=v88-datasection',
+  './js/backup.js?v=v89-dataexcel',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
   './assets/icons/icon-192.png',
