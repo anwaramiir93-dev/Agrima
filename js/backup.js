@@ -148,7 +148,7 @@
     const [products, transactions, settings, audit, rolls, reels, permits, customers, importlog,
       suppliers, purchases, receives, supreturns, qualityissues] = await Promise.all([
       global.DB.getAll('products'), global.DB.getAll('transactions'),
-      global.DB.getAll('settings'), global.DB.getAudit(2000),
+      global.DB.getAll('settings'), global.DB.getAll('audit'),
       global.DB.getAll('rolls'), global.DB.getAll('reels'),
       global.DB.getAll('permits'), global.DB.getAll('customers'),
       global.DB.getAll('importlog'),
@@ -157,7 +157,7 @@
     ]);
     return {
       app: 'inventory-pwa', schema: 4, exportedAt: new Date().toISOString(),
-      products, transactions, settings, audit: audit.slice(0, 200),
+      products, transactions, settings, audit,
       rolls, reels, permits, customers, importlog,
       suppliers, purchases, receives, supreturns, qualityissues,
       reservationData: collectReservationData(),
@@ -197,6 +197,10 @@
     'agrima_reservation_cancellations',
     'agrima_reservation_delivery_links',
     'agrima_reservation_audit_log',
+    /* daily production figures the daily/monthly reports and the reservation
+       screen keep in localStorage rather than in the database */
+    'agrima_daily_production_reports',
+    'agrima_reservation_daily_production_tons',
   ];
   function collectReservationData() {
     const out = {};
@@ -359,6 +363,13 @@
         await global.DB.bulkPut('receives', data.receives || []);
         await global.DB.bulkPut('supreturns', data.supreturns || []);
         await global.DB.bulkPut('qualityissues', data.qualityissues || []);
+        /* the activity log is part of the backup too: append it without its
+           device-local row numbers */
+        await global.DB.bulkPut('audit', (data.audit || []).map((r) => {
+          const row = Object.assign({}, r);
+          delete row.id;
+          return row;
+        }));
         if (data.reservationData) restoreReservationData(data.reservationData);
         for (const s of data.settings || []) await global.DB.put('settings', s);
         await global.DB.logAudit({
