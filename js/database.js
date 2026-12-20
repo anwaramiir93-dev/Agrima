@@ -399,7 +399,7 @@
           st.put(row);
           if (syncable) queueOutbox(t, store, 'upsert', row && row.sid, row);
         });
-        t.oncomplete = () => resolve(items.length);
+        t.oncomplete = () => { notifyWrite(); resolve(items.length); };
         t.onerror = () => reject(t.error);
         t.onabort = () => reject(t.error);
       }));
