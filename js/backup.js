@@ -107,6 +107,35 @@
 
     commitBtn.addEventListener('click', async () => {
       if (!parsed) return;
+      /* بوابة الجهاز: الاستيراد العادي (بدون استبدال) لا يُسمح به إذا كان هذا
+         الجهاز لا يطابق الخادم، لأن الفرق بينهما يُنتج صفوفًا مكرّرة لا يمكن
+         تمييزها لاحقًا. الاستبدال يبقى مسموحًا لأنه يمحو النطاق أولًا. */
+      if (!replaceMode) {
+        if (fingerprint) {
+          let prev = null;
+          try { prev = await global.EXCEL.checkFileImported(fingerprint); } catch (e) { prev = null; }
+          if (prev) {
+            toast(lang()
+              ? `هذا الملف نفسه استُورد من قبل (${String(prev.at || '').slice(0, 16).replace('T', ' ')}). استخدم «استيراد مع الاستبدال» إن أردت إعادة تطبيقه.`
+              : `This exact file was already imported (${String(prev.at || '').slice(0, 16).replace('T', ' ')}). Use Import and replace to apply it again.`, 'err', 9000);
+            return;
+          }
+        }
+        if (global.CLOUD && global.CLOUD.checkCountsNow) {
+          commitBtn.disabled = true;
+          let bad = null;
+          try { bad = await global.CLOUD.checkCountsNow(); } catch (e) { bad = null; }
+          commitBtn.disabled = false;
+          const keys = bad ? Object.keys(bad) : [];
+          if (keys.length) {
+            const detail = keys.map((k) => `${k} ${fmtNum(bad[k].local)}/${fmtNum(bad[k].server)}`).join('، ');
+            toast(lang()
+              ? `الجهاز لا يطابق الخادم (${detail}). استخدم «استيراد مع الاستبدال»، أو أفرغ بيانات الجهاز ثم أعد المزامنة قبل الاستيراد.`
+              : `This device does not match the server (${detail}). Use Import and replace, or clear this device and sync before importing.`, 'err', 12000);
+            return;
+          }
+        }
+      }
       if (replaceMode) {
         const ok = await confirmDialog({
           title: lang() ? '⚠ استبدال بيانات الرصيد' : 'Replace balance data',
