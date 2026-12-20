@@ -533,6 +533,45 @@
     return out;
   }
 
+
+  /* مقارنة سجل الرولات في الملف بما هو موجود: تُرجع الفروق بالحقل والقيمة
+     القديمة والجديدة، حتى يرى ما سيتغيّر قبل أن يتغيّر. */
+  function diffRolls(parsedRolls, existingRolls, existingReels) {
+    const byRoll = new Map();
+    for (const r of existingRolls || []) byRoll.set(Number(r.rollNo), r);
+    const byReel = new Map();
+    for (const r of existingReels || []) if (r.rollReel) byReel.set(r.rollReel, r);
+    const changes = [];
+    let sameRolls = 0, sameReels = 0, newRolls = 0, newReels = 0;
+    const push = (kind, code, field, oldV, newV, rowKey) => {
+      if (String(oldV == null ? '' : oldV) === String(newV == null ? '' : newV)) return false;
+      changes.push({ kind, code, field, oldValue: oldV == null ? '' : oldV, newValue: newV == null ? '' : newV, rowKey });
+      return true;
+    };
+    for (const roll of parsedRolls || []) {
+      const cur = byRoll.get(Number(roll.rollNo));
+      if (!cur) { newRolls++; }
+      else {
+        let changed = false;
+        if (push('roll', roll.rollNo, 'gram', cur.gram, roll.gram, 'roll:' + roll.rollNo)) changed = true;
+        if (push('roll', roll.rollNo, 'date', cur.date, roll.date, 'roll:' + roll.rollNo)) changed = true;
+        if (!changed) sameRolls++;
+      }
+      for (const r of roll.reels || []) {
+        const key = roll.rollNo + '|' + r.reelNo;
+        const curR = byReel.get(key);
+        if (!curR) { newReels++; continue; }
+        let changed = false;
+        if (push('reel', key, 'size', curR.size, r.size, 'reel:' + key)) changed = true;
+        if (push('reel', key, 'weight', curR.weight, r.weight, 'reel:' + key)) changed = true;
+        if (push('reel', key, 'gram', curR.gram, r.gram, 'reel:' + key)) changed = true;
+        if (push('reel', key, 'quality', curR.quality, r.quality, 'reel:' + key)) changed = true;
+        if (!changed) sameReels++;
+      }
+    }
+    return { changes, sameRolls, sameReels, newRolls, newReels };
+  }
+
   /* نسخة كاملة بصيغة إكسل: تُقرأ بالعين وتُحفظ، وليست صيغة الاستعادة.
      الاستعادة تبقى على ملف JSON. أول ورقة تشرح الملف نفسه. */
   async function exportFullWorkbook() {
@@ -682,7 +721,7 @@
 
   global.EXCEL = {
     SYNONYMS_TX, SYNONYMS_PROD, norm, findSheet, mapColumns, findHeaderRow,
-    excelDateToStr, parseWorkbook, parseWarehouseWorkbook, describeWorkbook, classifyImport, commitImport,
+    excelDateToStr, parseWorkbook, parseWarehouseWorkbook, describeWorkbook, diffRolls, classifyImport, commitImport,
     fileFingerprint, checkFileImported, logFileImport, buildTxSheet,
     exportInventory, exportInventoryBuckets, exportTransactions, exportReportAOA, exportFullWorkbook, TX_EXPORT_HEADERS,
   };
