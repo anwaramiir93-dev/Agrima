@@ -435,10 +435,17 @@
    */
   function classifyImport(parsedTx, parsedProd, existingTx, existingProd) {
     const existingFp = new Set(existingTx.map((t) => t.fingerprint));
+    /* هوية الصف الطبيعيّة: (بصمة الملف + رقم الصف). إعادة استيراد الملف نفسه
+       لا تُضيف شيئًا حتى لو تغيّر محتوى صفّ ما بين الاستيرادين. */
+    const existingKeys = new Set(existingTx
+      .filter((t) => t && t.sourceFile && t.excelRow != null)
+      .map((t) => t.sourceFile + '#' + t.excelRow));
     const existingCombos = new Set(existingProd.map((p) => p.combo));
     const inFileFp = new Set();
     const newTx = [], dupTx = [], inFileDup = [];
     for (const t of parsedTx) {
+      const rowKey = (t.sourceFile && t.excelRow != null) ? t.sourceFile + '#' + t.excelRow : null;
+      if (rowKey && existingKeys.has(rowKey)) { dupTx.push(t); continue; }
       if (existingFp.has(t.fingerprint)) { dupTx.push(t); continue; }
       if (inFileFp.has(t.fingerprint)) inFileDup.push(t); // kept, counted only
       inFileFp.add(t.fingerprint);
@@ -453,6 +460,10 @@
   }
 
   async function commitImport(parsed, existingTx, existingProd, replaceAll) {
+    /* اختم كل صف ببصمة الملف الذي جاء منه، ليكون (الملف + رقم الصف) هويته */
+    if (parsed.fileFingerprint) {
+      parsed.transactions.forEach((t) => { if (t && t.excelRow != null) t.sourceFile = parsed.fileFingerprint; });
+    }
     const cls = classifyImport(parsed.transactions, parsed.products, existingTx, existingProd);
     if (replaceAll) {
       /* audit fix V1: "استيراد مع الاستبدال" يستبدل نطاق ملف الرصيد فقط
