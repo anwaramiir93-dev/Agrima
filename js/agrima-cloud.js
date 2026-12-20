@@ -925,7 +925,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
             <div>
               <label for="um-password" id="um-pass-label">كلمة المرور</label>
               <input id="um-password" type="password" autocomplete="new-password" placeholder="٦ أحرف على الأقل">
-              <div class="field-hint" id="um-pass-hint">٦ أحرف على الأقل.</div>
+              <div class="field-hint" id="um-pass-hint">يكتبها هو بنفسه، ٦ أحرف على الأقل، ولا تُعرض بعد الحفظ.</div>
             </div>
           </div>
           <h3 style="margin:.9rem 0 .4rem">الصلاحية</h3>
@@ -1041,7 +1041,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       if (!hint) return true;
       const v = $('#um-password').value;
       if (!v) {
-        hint.textContent = editing ? 'اتركها فاضية لتبقى كلمة المرور كما هي.' : '٦ أحرف على الأقل.';
+        hint.textContent = editing ? 'اتركها فاضية لتبقى كلمة المرور كما هي.' : 'يكتبها هو بنفسه، ٦ أحرف على الأقل، ولا تُعرض بعد الحفظ.';
         hint.className = 'field-hint';
         return !!editing;
       }
