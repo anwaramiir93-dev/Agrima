@@ -152,9 +152,10 @@
       const title = lang() ? rep.name : rep.en;
 
       /* hierarchy comparator: family → GSM → roll weight → size */
+      const familyOrder = App.productFamilies();
       const byHierarchy = (a, b) => {
-        const ia = CANON.indexOf(a.family), ib = CANON.indexOf(b.family);
-        const oa = ia < 0 ? CANON.length : ia, ob = ib < 0 ? CANON.length : ib;
+        const ia = familyOrder.indexOf(a.family), ib = familyOrder.indexOf(b.family);
+        const oa = ia < 0 ? familyOrder.length : ia, ob = ib < 0 ? familyOrder.length : ib;
         return oa - ob || a.family.localeCompare(b.family, 'ar') || Number(a.gsm) - Number(b.gsm) ||
           (a.weight == null ? -1 : b.weight == null ? 1 : a.weight - b.weight) || Number(a.size) - Number(b.size);
       };
@@ -165,13 +166,14 @@
         const scopeTx = to ? App.state.transactions.filter((r) => String(r.date || '') <= to)
           : App.state.transactions;
         const balanceMap = global.CALC.computeBalances(scopeTx);
+        const familyOrder2 = App.productFamilies();
         const rows = [...balanceMap.values()].map((b) => ({
           quality: b.quality, family: familyOf(b.quality), gsm: b.gsm,
           size: b.size, net: b.net,
           estWeight: global.CALC.productWeight(b.size, b.net, wf),
         })).filter((r) => r.net > 0).filter(filterCombo).sort((a, b) => {
-          const ia = CANON.indexOf(a.family), ib = CANON.indexOf(b.family);
-          const oa = ia < 0 ? CANON.length : ia, ob = ib < 0 ? CANON.length : ib;
+          const ia = familyOrder2.indexOf(a.family), ib = familyOrder2.indexOf(b.family);
+          const oa = ia < 0 ? familyOrder2.length : ia, ob = ib < 0 ? familyOrder2.length : ib;
           return oa - ob || a.family.localeCompare(b.family, 'ar') ||
             Number(a.gsm) - Number(b.gsm) || Number(a.size) - Number(b.size);
         });
@@ -211,9 +213,10 @@
           weightLabel: b.weight == null ? '—' : fmtNum(b.weight),
           estWeight: global.CALC.productWeight(b.size, b.net, wf),
         })).filter(filterCombo).filter((r) => r.net !== 0);
+        const familyOrder3 = App.productFamilies();
         rows.sort((a, b) => {
-          const ia = CANON.indexOf(a.family), ib = CANON.indexOf(b.family);
-          const oa = ia < 0 ? CANON.length : ia, ob = ib < 0 ? CANON.length : ib;
+          const ia = familyOrder3.indexOf(a.family), ib = familyOrder3.indexOf(b.family);
+          const oa = ia < 0 ? familyOrder3.length : ia, ob = ib < 0 ? familyOrder3.length : ib;
           return oa - ob || a.family.localeCompare(b.family, 'ar') || Number(a.gsm) - Number(b.gsm) ||
             (a.weight == null ? -1 : b.weight == null ? 1 : a.weight - b.weight) || Number(a.size) - Number(b.size);
         });
