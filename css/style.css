@@ -1821,3 +1821,12 @@ body.modal-open { overflow: hidden; }
 .sheet-row span { padding: .22rem .45rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-inline-start: 1px solid var(--line); }
 .sheet-row span:first-child { border-inline-start: 0; }
 .sheet-row:first-child { font-weight: 700; color: var(--text); border-bottom: 1px solid var(--line); padding-bottom: .25rem; margin-bottom: .2rem; }
+
+/* ---- نوع الحساب في شاشة المستخدمين ---- */
+.role-presets { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; margin-bottom: .3rem; }
+.role-card { display: flex; gap: .55rem; align-items: flex-start; padding: .7rem .8rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm, 10px); cursor: pointer; background: var(--card); }
+.role-card input { margin-top: .25rem; }
+.role-card strong { display: block; font-size: .88rem; }
+.role-card span { display: block; font-size: .76rem; color: var(--text-2); line-height: 1.6; }
+.role-card:has(input:checked) { border-color: var(--primary); background: var(--brand-soft); }
+@media (max-width: 640px) { .role-presets { grid-template-columns: 1fr; } }
