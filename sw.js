@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v75-ui';
+const CACHE = 'agrima-v76-ui';
 
 const PRECACHE = [
   './',
@@ -15,8 +15,8 @@ const PRECACHE = [
   './assets/icons/amirix-mark.svg',
   './css/style.css',
   './js/customer-profiles.js',
-  './css/print.css',
-  './css/ui-system.css?v=v6-ui',
+  './css/print.css?v=v51-printfill',
+  './css/ui-system.css?v=v7-ui',
   './css/monthly-loading.css',
   './css/monthly-production.css',
   './assets/fonts/cairo-arabic.woff2',
@@ -25,7 +25,7 @@ const PRECACHE = [
   './js/calculations.js',
   './js/database.js?v=v59-cloud',
   './js/agrima-cloud.js',
-  './js/agrima-ui.js?v=v6-ui',
+  './js/agrima-ui.js?v=v7-ui',
   './js/agrima-legacy-import.js?v=v1',
   './js/permissions.js?v=v59-cloud',
   './js/ui.js',
@@ -45,7 +45,7 @@ const PRECACHE = [
   './js/daily-production-comparison.js',
   './js/monthly-outlog.js',
   './js/reservations-print.js',
-  './js/reports.js?v=v58-printfit',
+  './js/reports.js?v=v59-printfill',
   './js/backup.js?v=v84-backup-complete',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
