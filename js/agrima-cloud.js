@@ -246,6 +246,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       email: (d.user && d.user.email) || email
     });
     await loadProfile();
+    await ensureAccountStore();
     return true;
   }
 
@@ -570,6 +571,37 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     return { device, server, queued, counted, excluded, syncing: !!state.syncing, lastSync: state.lastSync, error: state.error };
   }
 
+  /* The device store belongs to one account. When a different account signs in
+     on this device, the previous account's rows are emptied out (no tombstones,
+     no queued deletes — nothing of theirs is ever pushed under the new
+     session), the pull cursors are reset, and the next sync pulls this
+     account's own rows from the server. Settings stay: they are the device's
+     own defaults (language, weight factor, document sequences).
+     The very first account on a device adopts whatever is already there. */
+  const ACCOUNT_STORES = STORES.filter((s) => s !== 'settings')
+    .concat(['tombstones', 'stockview', 'importlog']);
+
+  async function ensureAccountStore() {
+    const uid = (session && session.user_id) || '';
+    if (!uid || !global.DB || !global.DB.owner) return false;
+    const owner = global.DB.owner();
+    if (!owner) { global.DB.setOwner(uid); return false; }
+    if (owner === uid) return false;
+    /* a pending local write from the other account must not be thrown away */
+    let waiting = 0;
+    try { waiting = await global.DB.outboxCount(); } catch (e) { waiting = 0; }
+    if (waiting > 0) {
+      const err = new Error(T('على الجهاز ده تغييرات من حساب تاني لم تُرفع بعد. ادخل بالحساب ده الأول وسيب المزامنة تخلص، وبعدين بدّل.', 'This device holds unsynced changes from another account. Sign in as that account and let it finish syncing before switching.'));
+      err.code = 'ACCOUNT_SWITCH_BLOCKED';
+      throw err;
+    }
+    await global.DB.hardClearStores(ACCOUNT_STORES);
+    for (const st of STORES) { try { await global.DB.setSetting(CURSOR_KEY(st), ''); } catch (e) { /* keep going */ } }
+    try { await global.DB.setSetting('syncPagerVersion', PAGER_VERSION); } catch (e) { /* keep going */ }
+    global.DB.setOwner(uid);
+    return true;
+  }
+
   async function pullStore(store) {
     const cur = parseCursor(await global.DB.getSetting(CURSOR_KEY(store), EPOCH));
     const cursor = cur.ts;
@@ -618,6 +650,9 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
   /* ---------------------------------------------------------------- sync */
   async function runSync() {
     if (!CFG || !state.signedIn || state.syncing) return state;
+    try { await ensureAccountStore(); } catch (e) {
+      if (e && e.code === 'ACCOUNT_SWITCH_BLOCKED') { state.error = e.message; emit(); return state; }
+    }
     if (!navigator.onLine) { state.error = 'offline'; emit(); return state; }
     state.syncing = true;
     state.error = null;
@@ -725,7 +760,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           (isBoot ? '<label for="ag-name">' + T('الاسم', 'Full name') + '</label><input id="ag-name" type="text" autocomplete="name" placeholder="' + T('اسم صاحب النظام', 'Owner name') + '">' : '') +
           '<div class="agrima-login-error" id="ag-err" role="alert" aria-live="polite"></div>' +
           '<button class="btn btn-primary agrima-login-submit" id="ag-go" type="submit">' + (isBoot ? T('إنشاء الحساب', 'Create account') : T('دخول', 'Sign in')) + '</button>' +
-          '<p class="agrima-login-note">' + T('البيانات المحفوظة على هذا الجهاز لا تُحذف.', 'Data saved on this device is never deleted.') + '</p>' +
+          '<p class="agrima-login-note">' + T('البيانات المحفوظة على الجهاز ده تخص الحساب اللي نزّلها. لو دخل حساب تاني، بياناته بتنزل من السيرفر لوحده.', 'Data saved on this device belongs to the account that pulled it. Another account gets its own copy from the server.') + '</p>' +
         '</form>';
       document.body.appendChild(wrap);
       lockApp(true);
