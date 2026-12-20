@@ -111,6 +111,7 @@
     '\u{1F4C2}': '<path d="M3 8h6l2 2h6v2"/><path d="M3 8v11h15l3-9H8"/>',
     '\u2796': '<path d="M5 12h14"/>',
     '\u{1F5D3}': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/><path d="M8 15h3"/>',
+    '\u2630': '<path d="M4 7h16M4 12h16M4 17h16"/>',
     '\u2699': '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
   };
   var GLYPH_RE = new RegExp('[' + Object.keys(GLYPH).join('') + ']\uFE0F?', 'g');
