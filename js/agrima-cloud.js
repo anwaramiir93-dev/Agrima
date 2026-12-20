@@ -44,7 +44,8 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
 
   const POLL_MS = (CFG && Number(CFG.pollMs)) || 45000;
   const PUSH_BATCH = 120;
-  const PULL_LIMIT = 300;
+  const PULL_LIMIT = 1000;
+  const PAGER_VERSION = '2';
   const WRITE_DEBOUNCE_MS = 4000;
 
   const STORES = [
@@ -478,8 +479,25 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
   /* ------------------------------------------------------------- pulling */
   const canRead = (store) => state.read.indexOf(store) !== -1;
 
+  /* مؤشر السحب: (updated_at, sid) معًا. الخادم يختم updated_at بنفس القيمة
+     لكل دفعة، فمؤشر على الوقت وحده كان يتخطى صفوفًا عند حدود الصفحة. */
+  const EPOCH = '1970-01-01T00:00:00.000Z';
+  function parseCursor(raw) {
+    const s = String(raw == null ? '' : raw);
+    const i = s.indexOf('|');
+    if (i < 0) return { ts: s || EPOCH, sid: '' };
+    return { ts: s.slice(0, i) || EPOCH, sid: s.slice(i + 1) };
+  }
+  function cursorFilter(ts, sid, col, orderCol) {
+    const T = encodeURIComponent(ts);
+    const S = encodeURIComponent(sid);
+    if (!sid) return orderCol + '=gt.' + T;
+    return 'or=(' + orderCol + '.gt.' + T + ',and(' + orderCol + '.eq.' + T + ',' + col + '.gt.' + S + '))';
+  }
+
   async function pullStore(store) {
-    const cursor = await global.DB.getSetting(CURSOR_KEY(store), '1970-01-01T00:00:00.000Z');
+    const cur = parseCursor(await global.DB.getSetting(CURSOR_KEY(store), EPOCH));
+    const cursor = cur.ts;
     const select = store === 'settings'
       ? 'select=key,value,updated_at'
       : store === 'audit'
@@ -488,16 +506,19 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           ? 'select=sid,payload,updated_at,deleted,supplier_sid'
           : 'select=sid,payload,updated_at,deleted';
     const orderCol = store === 'audit' ? 'at' : 'updated_at';
-    const rows = await rest(tableFor(store) + '?' + select + '&' + orderCol + '=gt.' + encodeURIComponent(cursor) +
-      '&order=' + orderCol + '.asc&limit=' + PULL_LIMIT);
+    const keyCol = store === 'settings' ? 'key' : 'sid';
+    const rows = await rest(tableFor(store) + '?' + select + '&' + cursorFilter(cursor, cur.sid, keyCol, orderCol) +
+      '&order=' + orderCol + '.asc,' + keyCol + '.asc&limit=' + PULL_LIMIT);
     if (!rows || !rows.length) return 0;
 
     let last = cursor;
+    let lastSid = cur.sid;
     const pending = new Set(((await global.DB.outboxList(2000)) || []).map((e) => e.id));
     const incoming = [];
     for (const row of rows) {
-      if (row[orderCol]) last = row[orderCol];
-      const sid = store === 'settings' ? String(row.key) : row.sid;
+      const rowSid = store === 'settings' ? String(row.key) : String(row.sid || '');
+      if (row[orderCol]) { last = row[orderCol]; lastSid = rowSid; }
+      const sid = rowSid;
       if (store === 'settings' && isLocalSetting(sid)) continue;
       if (pending.has(store + '|' + sid)) continue;
       incoming.push(row);
@@ -515,7 +536,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       }
       await global.DB.applyRemote(store, items);
     }
-    await global.DB.setSetting(CURSOR_KEY(store), last);
+    await global.DB.setSetting(CURSOR_KEY(store), last + '|' + lastSid);
     return rows.length;
   }
 
@@ -527,6 +548,15 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     state.error = null;
     emit();
     try {
+      /* جهاز سحب بمؤشر قديم قد يكون فقد صفوفًا عند حدود الصفحة:
+         نعيد المؤشرات مرة واحدة ليعيد سحب كل شيء بالمؤشر الجديد. */
+      try {
+        const pv = await global.DB.getSetting('syncPagerVersion', '');
+        if (String(pv) !== PAGER_VERSION) {
+          for (const s of STORES) await global.DB.setSetting(CURSOR_KEY(s), '');
+          await global.DB.setSetting('syncPagerVersion', PAGER_VERSION);
+        }
+      } catch (e) { /* لا يوقف المزامنة */ }
       let pushed = 0;
       do { pushed = await push(); } while (pushed >= PUSH_BATCH);
       for (const store of STORES) {
