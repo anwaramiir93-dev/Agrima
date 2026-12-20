@@ -916,6 +916,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
             <div>
               <label for="um-username">اسم المستخدم</label>
               <input id="um-username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="مثال: ahmed">
+              <div class="field-hint" id="um-user-hint"></div>
             </div>
             <div>
               <label for="um-fullname">الاسم</label>
@@ -924,8 +925,15 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
             <div>
               <label for="um-password" id="um-pass-label">كلمة المرور</label>
               <input id="um-password" type="password" autocomplete="new-password" placeholder="٦ أحرف على الأقل">
+              <div class="field-hint" id="um-pass-hint">٦ أحرف على الأقل.</div>
             </div>
           </div>
+          <h3 style="margin:.9rem 0 .4rem">الصلاحية</h3>
+          <div class="perm-switch" id="um-mode">
+            <label><input type="radio" name="um-mode" value="edit" checked> <span>تعديل</span></label>
+            <label><input type="radio" name="um-mode" value="view"> <span>عرض وطباعة فقط</span></label>
+          </div>
+          <p class="muted small" id="um-mode-hint" style="margin:.35rem 0 0">يستطيع الإضافة والتعديل والحذف في الشاشات المختارة.</p>
           <h3 style="margin:.9rem 0 .4rem">الشاشات المسموحة</h3>
           <div class="perm-grid" id="um-perms">${permsGrid(['dashboard'])}</div>
           <div class="head-actions" style="margin-top:.9rem">
@@ -941,7 +949,23 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       </div>`;
 
     const $ = (sel) => host.querySelector(sel);
-    const selectedPerms = () => Array.from($('#um-perms').querySelectorAll('input:checked')).map((i) => i.value);
+    const mode = () => (host.querySelector('input[name="um-mode"]:checked') || {}).value || 'edit';
+    const selectedPerms = () => {
+      /* الشاشات يختارها هو كما هي؛ المفتاح يضيف علامة «عرض فقط» فقط */
+      const list = Array.from($('#um-perms').querySelectorAll('input:checked')).map((i) => i.value).filter((v) => v !== 'viewer');
+      if (mode() === 'view') list.push('viewer');
+      return list;
+    };
+    const paintModeHint = () => {
+      const hint = $('#um-mode-hint');
+      if (!hint) return;
+      hint.textContent = mode() === 'view'
+        ? 'يرى الشاشات المختارة ويطبع منها، ولا يضيف أو يعدّل أو يحذف — والخادم يرفض أي كتابة من هذا الحساب.'
+        : 'يستطيع الإضافة والتعديل والحذف في الشاشات المختارة.';
+    };
+    Array.from(host.querySelectorAll('input[name="um-mode"]')).forEach((r) => {
+      r.addEventListener('change', paintModeHint);
+    });
 
     function setEditing(user) {
       editing = user || null;
@@ -951,7 +975,12 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       $('#um-fullname').value = editing ? (editing.full_name || '') : '';
       $('#um-password').value = '';
       $('#um-pass-label').textContent = editing ? 'كلمة مرور جديدة (اتركها فاضية لو مش عايز تغيّرها)' : 'كلمة المرور';
-      $('#um-perms').innerHTML = permsGrid(editing ? (editing.permissions || []) : ['dashboard']);
+      const editPerms = editing ? (editing.permissions || []) : [];
+      const isViewer = editPerms.indexOf('viewer') !== -1 || (editing && editing.role === 'viewer');
+      const modes = host.querySelectorAll('input[name="um-mode"]');
+      if (modes.length) modes[isViewer ? 1 : 0].checked = true;
+      $('#um-perms').innerHTML = permsGrid(editPerms.filter((x) => x !== 'viewer'));
+      paintModeHint();
       $('#um-cancel').hidden = !editing;
       $('#um-save').textContent = editing ? 'حفظ التعديلات' : 'إضافة المستخدم';
     }
@@ -993,6 +1022,38 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       }
     }
 
+    const usernameTaken = (name) => {
+      const n = String(name || '').trim().toLowerCase();
+      if (!n) return false;
+      return (users || []).some((u) => String(u.username || '').toLowerCase() === n && (!editing || u.user_id !== editing.user_id));
+    };
+    const checkUsername = () => {
+      const hint = $('#um-user-hint');
+      if (!hint) return true;
+      const v = $('#um-username').value.trim();
+      if (!v) { hint.textContent = ''; hint.className = 'field-hint'; return false; }
+      if (usernameTaken(v)) { hint.textContent = 'هذا الاسم مستخدم بالفعل — اختر غيره.'; hint.className = 'field-hint is-bad'; return false; }
+      hint.textContent = 'الاسم متاح.'; hint.className = 'field-hint is-good';
+      return true;
+    };
+    const checkPassword = () => {
+      const hint = $('#um-pass-hint');
+      if (!hint) return true;
+      const v = $('#um-password').value;
+      if (!v) {
+        hint.textContent = editing ? 'اتركها فاضية لتبقى كلمة المرور كما هي.' : '٦ أحرف على الأقل.';
+        hint.className = 'field-hint';
+        return !!editing;
+      }
+      if (v.length < 6) { hint.textContent = 'أقل من ٦ أحرف — أضف ' + (6 - v.length) + '.'; hint.className = 'field-hint is-bad'; return false; }
+      hint.textContent = 'كلمة المرور مقبولة.'; hint.className = 'field-hint is-good';
+      return true;
+    };
+    const userEl = $('#um-username');
+    if (userEl) { userEl.addEventListener('input', checkUsername); userEl.addEventListener('blur', checkUsername); }
+    const passEl = $('#um-password');
+    if (passEl) passEl.addEventListener('input', checkPassword);
+
     $('#um-save').addEventListener('click', async () => {
       const username = $('#um-username').value.trim().toLowerCase();
       const fullName = $('#um-fullname').value.trim();
@@ -1009,6 +1070,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           toast('تم حفظ التعديلات', 'ok');
         } else {
           if (!username) throw new Error('اكتب اسم المستخدم');
+          if (usernameTaken(username)) throw new Error('هذا الاسم مستخدم بالفعل');
           if (!password || password.length < 6) throw new Error('كلمة المرور ٦ أحرف على الأقل');
           await global.CLOUD.admin.create(username, password, fullName, perms);
           toast('تمت إضافة المستخدم', 'ok');
