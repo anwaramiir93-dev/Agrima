@@ -538,6 +538,27 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     return 'or=(' + orderCol + '.gt.' + T + ',and(' + orderCol + '.eq.' + T + ',' + col + '.gt.' + S + '))';
   }
 
+  /* تقدّم المزامنة الحقيقي: كم صفًّا وصل الخادم فعلًا، وكم ما زال في الانتظار.
+     يُستخدم في شريط التقدم داخل قسم البيانات. */
+  async function syncProgress() {
+    const stores = ['transactions', 'products'];
+    let server = 0, device = 0;
+    for (const store of stores) {
+      if (!canRead(store)) continue;
+      try {
+        const res = await fetch(CFG.url + '/rest/v1/' + tableFor(store) + '?select=sid&deleted=is.false&limit=1', {
+          headers: { apikey: CFG.key, Authorization: 'Bearer ' + (await accessToken()), Prefer: 'count=exact', Range: '0-0' }
+        });
+        const n = Number(String(res.headers.get('content-range') || '').split('/')[1]);
+        if (Number.isFinite(n)) server += n;
+      } catch (e) { /* فشل العدّ ليس كذبًا: يُترك خارج الحساب */ }
+      try { device += await global.DB.count(store); } catch (e) { /* ignore */ }
+    }
+    let queued = 0;
+    try { queued = await global.DB.outboxCount(); } catch (e) { queued = 0; }
+    return { device, server, queued, syncing: !!state.syncing, lastSync: state.lastSync, error: state.error };
+  }
+
   async function pullStore(store) {
     const cur = parseCursor(await global.DB.getSetting(CURSOR_KEY(store), EPOCH));
     const cursor = cur.ts;
@@ -817,6 +838,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     adminExists,
     bootstrapAdmin,
     checkCountsNow: checkCounts,
+    syncProgress,
     errorLog: () => errorLog.slice()
   };
 
