@@ -1788,3 +1788,13 @@ body.modal-open { overflow: hidden; }
  .cp-chart-canvas { height:220px; }
 }
 
+/* ---- نافذة استيراد الرصيد: تُقرأ من أعلى لأسفل ---- */
+.import-note {
+  margin: .1rem 0 .85rem; padding: .6rem .8rem;
+  background: var(--warning-soft, #fdf6e3); color: var(--text);
+  border: 1px solid var(--warning-line, #e8d9a8); border-radius: var(--radius-sm, 8px);
+  font-size: .82rem; line-height: 1.7;
+}
+.imp-recon { margin: 0 0 .5rem; }
+.imp-recon th { font-size: .78rem; color: var(--text-2); }
+.imp-remove { margin: 0 0 .9rem; }
