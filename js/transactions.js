@@ -483,7 +483,7 @@
           && String(r.permitNo || '').trim() === docNoNorm);
         if (taken) {
           allErrors.push({ field: 'docNo',
-            msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[doc.classification]} — اختر رقمًا آخر` });
+            msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[doc.classification] || '—'} — اختر رقمًا آخر` });
         }
         allErrors.push(...checkIssueAvailability(all, rows, null));
         if (allErrors.length) { setFail({ type: 'validation', errors: allErrors }); t.abort(); return; }
@@ -493,7 +493,7 @@
         t.objectStore('audit').add({
           entity: 'movement', action: 'add', entityId: null, before: null, after: rows,
           at: new Date().toISOString(),
-          details: `إذن صرف ${docNoNorm} (${CLS_LABEL[doc.classification]}) — العميل: ${doc.customer} — ${rows.length} مقاس`,
+          details: `إذن صرف ${docNoNorm} (${CLS_LABEL[doc.classification] || '—'}) — العميل: ${doc.customer} — ${rows.length} مقاس`,
         });
       };
       return { groupId, added: rows.length };
@@ -528,7 +528,7 @@
           && String(r.permitNo || '').trim() === docNoNorm);
         if (taken) {
           allErrors.push({ field: 'docNo',
-            msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[classification]} — اختر رقمًا آخر` });
+            msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[classification] || '—'} — اختر رقمًا آخر` });
         }
         allErrors.push(...checkIssueAvailability(all, rows, groupId));
         if (allErrors.length) { setFail({ type: 'validation', errors: allErrors }); t.abort(); return; }
@@ -539,7 +539,7 @@
         t.objectStore('audit').add({
           entity: 'movement', action: 'edit', entityId: null, before: children, after: rows,
           at: new Date().toISOString(),
-          details: `تعديل إذن صرف ${docNoNorm} (${CLS_LABEL[classification]}) — ${rows.length} مقاس`,
+          details: `تعديل إذن صرف ${docNoNorm} (${CLS_LABEL[classification] || '—'}) — ${rows.length} مقاس`,
         });
       };
       return { removed: null, added: rows.length, groupId };
@@ -604,7 +604,7 @@
             && String(r.permitNo || '').trim() === docNoNorm);
           if (taken) {
             allErrors.push({ field: 'docNo',
-              msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[classification]} — اختر رقمًا آخر` });
+              msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[classification] || '—'} — اختر رقمًا آخر` });
           }
         }
         allErrors.push(...checkIssueAvailability(all, rows, isGroup ? groupId : { ids: excludeIds }));
@@ -617,7 +617,7 @@
           entity: 'movement', action: 'edit', entityId: null,
           before: children, after: rows,
           at: new Date().toISOString(),
-          details: `تعديل إذن صرف ${docNoNorm} (${CLS_LABEL[classification]}) — ${rows.length} مقاس`,
+          details: `تعديل إذن صرف ${docNoNorm} (${CLS_LABEL[classification] || '—'}) — ${rows.length} مقاس`,
         });
       };
       return { removed: null, added: rows.length, groupId };
