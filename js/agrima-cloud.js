@@ -1,8 +1,5 @@
-/* =========================================================================
-   agrima-cloud.js — accounts, login gate, admin user management and cloud
-   sync for Agrima, in one file. Built from the separate modules kept in the
-   working copy: cloud.js + user-management.js + the stylesheet + boot glue.
-   ========================================================================= */
+/* agrima-cloud.js — accounts, login gate, admin user management and cloud
+   sync for Agrima, in one file. */
 window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 'sb_publishable_sYsthlmDw_qm8ZGn0hd9uw_iTvrW3rC', pollMs: 45000 };
 
 /* =========================================================================
@@ -694,13 +691,17 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
    ========================================================================= */
 (function (global) {
   'use strict';
-  const PERM = global.PERM, UI = global.UI, App = global.App;
-  const { esc, toast } = UI;
+  /* UI and App load after this file in the page, so nothing here may touch
+     them at parse time — every use goes through these lookups. */
+  const PERM = global.PERM;
+  const ui = () => global.UI || {};
+  const esc = (v) => (ui().esc ? ui().esc(v) : String(v == null ? '' : v));
+  const toast = (m, k) => { if (ui().toast) ui().toast(m, k); };
 
   const ROUTES = (PERM && PERM.ROUTES) || [];
 
   function routeLabel(r) {
-    return UI.getLang && UI.getLang() === 'en' ? (r.en || r.key) : r.ar;
+    return ui().getLang && ui().getLang() === 'en' ? (r.en || r.key) : r.ar;
   }
 
   function permsGrid(selected) {
@@ -874,15 +875,14 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     await load();
   }
 
-  App.registerView('users', render);
+  if (global.App && global.App.registerView) global.App.registerView('users', render);
+  else document.addEventListener('DOMContentLoaded', () => {
+    if (global.App && global.App.registerView) global.App.registerView('users', render);
+  });
 })(window);
 
 
 
-/* =========================================================================
-   boot glue: the stylesheet, the nav entry and the topbar buttons this build
-   adds are injected from here, so index.html only gains one script tag.
-   ========================================================================= */
 (function (global) {
   'use strict';
   var CSS = "/* =========================================================================\n   cloud.css \u2014 the login page, the sync chip and the admin screens.\n   Additive only: no existing screen is restyled.\n   ========================================================================= */\n\n/* nothing behind the login page is visible or reachable */\nhtml[data-locked] body > #app { display: none !important; }\n\n/* ---------- topbar: sync chip + sign-out ---------- */\n.sync-chip {\n  font-size: .82rem;\n  font-weight: 700;\n  color: var(--primary-dark);\n  min-width: 38px;\n  letter-spacing: .3px;\n}\n.sync-chip.is-off { color: var(--text-3); }\n.sync-chip.is-syncing { color: var(--primary); animation: agrima-pulse 1.1s ease-in-out infinite; }\n@keyframes agrima-pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }\n\n.topbar-logout {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  min-height: 34px;\n  padding: 0 11px;\n  border: 1px solid var(--line-strong);\n  border-radius: var(--radius-xs, 8px);\n  background: var(--card);\n  color: var(--text-2);\n  font: inherit;\n  font-size: .78rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.topbar-logout:hover { border-color: var(--brand-line); background: var(--brand-soft); color: var(--primary-dark); }\n\n/* ---------- login page ---------- */\n.agrima-login {\n  position: fixed;\n  inset: 0;\n  z-index: 99999;\n  display: grid;\n  place-items: center;\n  padding: clamp(12px, 3vw, 24px);\n  overflow-y: auto;\n  background:\n    radial-gradient(circle at 15% 12%, rgba(8, 126, 121, .26), transparent 40%),\n    linear-gradient(150deg, #073C45 0%, #07545A 52%, #087E79 100%);\n}\n.agrima-login-card {\n  width: min(100%, 396px);\n  margin: auto;\n  padding: clamp(20px, 4vw, 30px);\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n  background: var(--card);\n  color: var(--text);\n  border-radius: 18px;\n  box-shadow: 0 18px 48px rgba(0, 0, 0, .28);\n}\n.agrima-login-brand {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  color: var(--primary);\n  font-size: 20px;\n  font-weight: 850;\n  letter-spacing: .4px;\n}\n.agrima-login-mark { width: 34px; height: 34px; object-fit: contain; }\n.agrima-login-card h1 { font-size: 1.24rem; line-height: 1.4; margin: 8px 0 0; }\n.agrima-login-sub { font-size: .83rem; line-height: 1.7; color: var(--text-2); margin: 0 0 6px; }\n.agrima-login-card label { font-size: .78rem; font-weight: 750; color: var(--text-2); margin-top: 3px; }\n.agrima-login-card input {\n  width: 100%;\n  min-height: 46px;\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: #FBFDFC;\n  color: var(--text);\n  font: inherit;\n  font-size: .92rem;\n  outline: none;\n}\n.agrima-login-card input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(8, 126, 121, .14); }\n.agrima-login-submit { width: 100%; min-height: 46px; margin-top: 6px; }\n.agrima-login-submit:disabled { opacity: .65; cursor: wait; }\n.agrima-login-error { min-height: 0; color: #B3261E; font-size: .8rem; line-height: 1.55; }\n.agrima-login-error:not(:empty) { padding: 8px 10px; border-radius: 8px; background: #FFF1F0; }\n.agrima-login-note { margin: 3px 0 0; text-align: center; color: var(--text-3); font-size: .7rem; line-height: 1.6; }\n\n@media (max-width: 480px) {\n  .agrima-login-card { padding: 20px; border-radius: 15px; gap: 8px; }\n  .agrima-login-card h1 { font-size: 1.12rem; }\n  .topbar-logout span:not([aria-hidden]) { display: none; }\n}\n\n/* ---------- admin: users screen ---------- */\n.perm-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));\n  gap: .35rem .8rem;\n  padding: .6rem .7rem;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm, 10px);\n  background: var(--bg);\n  max-height: 320px;\n  overflow-y: auto;\n}\n.perm-item {\n  display: flex;\n  align-items: center;\n  gap: .45rem;\n  font-size: .84rem;\n  color: var(--text);\n  cursor: pointer;\n  padding: .18rem 0;\n}\n.perm-item input { width: 16px; height: 16px; accent-color: var(--primary); }\n.perm-item input:disabled + span { color: var(--text-2); }\n.btn-xs { padding: .2rem .5rem; font-size: .74rem; min-height: 28px; }\n.badge {\n  display: inline-block;\n  padding: .1rem .45rem;\n  border-radius: 6px;\n  font-size: .72rem;\n  font-weight: 700;\n}\n.badge-ok { background: var(--success-soft, #EAF4EF); color: var(--success, #2F7D57); }\n.badge-off { background: var(--warning-soft, #F8F1E3); color: var(--warning, #B0772A); }\n";
@@ -930,7 +930,6 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     if (settings && settings.parentNode) settings.parentNode.insertBefore(a, settings);
     else nav.appendChild(a);
   }
-  /* hide what this account may not open; runs after sign-in and on changes */
   function filterNav() {
     if (!global.PERM || !global.PERM.state.signedIn) return;
     document.querySelectorAll('.nav-item').forEach(function (n) {
@@ -961,7 +960,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     global.CLOUD.gate().then(function () {
       filterNav();
       if (global.App && App.refresh) { try { App.refresh(); } catch (e) {} }
-    }).catch(function () { /* the app stays usable locally */ });
+    }).catch(function () {});
   });
   global.addEventListener('agrima-perm-change', filterNav);
 })(window);
