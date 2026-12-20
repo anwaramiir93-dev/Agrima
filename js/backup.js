@@ -489,7 +489,8 @@
             ? 'يقرأ شيت «اجمالي الاكواد»: رقم الرول/البكرة، المقاس، الوزن، الجرام، تاريخ الإنتاج. تفاصيل فقط — لا تُضاف إلى الرصيد.'
             : 'Reads the codes sheet: roll/reel number, size, weight, gram, production date. Details only — never added to the balance.'}</p>
           <div class="btn-row">
-            <button class="btn btn-primary" id="ie-wh">🗂 ${lang() ? 'استيراد التفاصيل' : 'Import details'}</button>
+            <button class="btn btn-primary" id="ie-wh">🗂 ${lang() ? 'إضافة الرولات الناقصة' : 'Add the missing rolls'}</button>
+            <button class="btn btn-warn" id="ie-wh-update">✎ ${lang() ? 'تحديث الرولات من الملف' : 'Update rolls from the file'}</button>
           </div>
           <div id="ie-lastwh" class="muted small"></div>
         </div>
@@ -599,6 +600,7 @@
     });
     host.querySelector('#ie-bal-replace').addEventListener('click', () => openImportDialog());
     host.querySelector('#ie-wh').addEventListener('click', () => openWarehouseDialog());
+    host.querySelector('#ie-wh-update').addEventListener('click', () => openRollUpdateDialog());
     host.querySelector('#ie-exp-all').addEventListener('click', async () => {
       const btn = host.querySelector('#ie-exp-all');
       if (btn) btn.disabled = true;
@@ -617,6 +619,89 @@
   }
 
   /* ---------- استيراد ملف اجمالي المخزن (تفاصيل الرولات والبكر) ---------- */
+  /* تحديث الرولات من الملف: يقارن بالكود ويعرض ما سيختلف قبل أن يكتب. */
+  function openRollUpdateDialog() {
+    const node = el(`<div class="import-dialog">
+      <p class="muted">${lang()
+        ? 'ارفع ملف «اجمالي المخزن 2025.xlsx» لتصحيح رولات موجودة. تُقارن كل رول بكوّدها: المقاس والوزن والجرام والصنف والتاريخ. لا يُكتب شيء قبل أن ترى القائمة.'
+        : 'Upload the register to correct rolls that already exist. Each roll is matched by its code and compared on size, weight, gram, quality and date. Nothing is written until you have seen the list.'}</p>
+      <div class="import-zone" id="ru-zone">
+        <input type="file" id="ru-file" accept=".xlsx,.xls" hidden>
+        <div class="drop-hint">📁 ${lang() ? 'اختر الملف أو اسحبه هنا' : 'Choose the file or drop it here'}</div>
+        <div class="file-name" id="ru-name"></div>
+      </div>
+      <div id="ru-preview"></div>
+      <div class="form-error" id="ru-error"></div>
+      <div class="confirm-actions">
+        <button class="btn btn-warn" id="ru-commit" disabled>${lang() ? 'تطبيق التحديثات' : 'Apply the updates'}</button>
+        <button class="btn btn-ghost" id="ru-cancel">${t('cancel')}</button>
+      </div></div>`);
+    openModal(node, { title: lang() ? 'تحديث الرولات من الملف' : 'Update rolls from the file', wide: true });
+    const zone = node.querySelector('#ru-zone');
+    const fileIn = node.querySelector('#ru-file');
+    const commitBtn = node.querySelector('#ru-commit');
+    let diff = null;
+    zone.addEventListener('click', () => fileIn.click());
+    node.querySelector('#ru-cancel').addEventListener('click', closeModal);
+    fileIn.addEventListener('change', () => { if (fileIn.files[0]) handle(fileIn.files[0]); });
+    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+    zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('drag'); if (e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]); });
+
+    async function handle(file) {
+      const errBox = node.querySelector('#ru-error');
+      errBox.textContent = '';
+      node.querySelector('#ru-name').textContent = file.name;
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = global.XLSX.read(buf);
+        const parsed = global.EXCEL.parseWarehouseWorkbook(wb);
+        const [rolls, reels] = await Promise.all([global.DB.getAll('rolls'), global.DB.getAll('reels')]);
+        diff = global.EXCEL.diffRolls(parsed.rolls, rolls, reels);
+        const fld = (f) => ({ size: lang() ? 'المقاس' : 'size', weight: lang() ? 'الوزن' : 'weight', gram: lang() ? 'الجرام' : 'gram', quality: lang() ? 'الصنف' : 'quality', date: lang() ? 'التاريخ' : 'date' }[f] || f);
+        const rows = diff.changes.slice(0, 20).map((c) =>
+          `<tr><td>${esc(c.code)}</td><td>${esc(fld(c.field))}</td><td class="num">${esc(c.oldValue)}</td><td class="num">${esc(c.newValue)}</td></tr>`).join('');
+        node.querySelector('#ru-preview').innerHTML = `
+          <div class="import-stats">
+            <div class="imp-grid">
+              <div class="stat-mini"><span>${lang() ? 'حقول ستتغير' : 'Fields to change'}</span><strong>${fmtNum(diff.changes.length)}</strong></div>
+              <div class="stat-mini ok"><span>${lang() ? 'رولات مطابقة' : 'Rolls already correct'}</span><strong>${fmtNum(diff.sameRolls)}</strong></div>
+              <div class="stat-mini ok"><span>${lang() ? 'بكر مطابقة' : 'Reels already correct'}</span><strong>${fmtNum(diff.sameReels)}</strong></div>
+              <div class="stat-mini warn"><span>${lang() ? 'رولات غير موجودة (تُضاف من زر الإضافة)' : 'Not in the account (use the add button)'}</span><strong>${fmtNum(diff.newRolls)}</strong></div>
+              <div class="stat-mini warn"><span>${lang() ? 'بكر غير موجودة' : 'Reels not in the account'}</span><strong>${fmtNum(diff.newReels)}</strong></div>
+            </div>
+          </div>
+          ${diff.changes.length ? `<table class="data-table imp-recon">
+            <thead><tr><th>${lang() ? 'الكود' : 'Code'}</th><th>${lang() ? 'الحقل' : 'Field'}</th><th class="num">${lang() ? 'الحالي' : 'Now'}</th><th class="num">${lang() ? 'الجديد' : 'New'}</th></tr></thead>
+            <tbody>${rows}</tbody></table>
+            ${diff.changes.length > 20 ? `<p class="muted small">${lang() ? `وأول ${fmtNum(20)} فقط معروضة من ${fmtNum(diff.changes.length)}.` : `Showing the first 20 of ${fmtNum(diff.changes.length)}.`}</p>` : ''}`
+          : `<p class="muted small">${lang() ? 'لا فرق: كل ما في الملف مطابق لما في الحساب.' : 'No differences: everything in the file matches the account.'}</p>`}`;
+        commitBtn.disabled = !diff.changes.length;
+      } catch (e) {
+        console.error(e);
+        errBox.textContent = (lang() ? 'فشل قراءة الملف: ' : 'Failed to read: ') + e.message;
+      }
+    }
+
+    commitBtn.addEventListener('click', async () => {
+      if (!diff || !diff.changes.length) return;
+      commitBtn.disabled = true;
+      commitBtn.textContent = lang() ? 'جارٍ التطبيق…' : 'Applying…';
+      try {
+        const res = await global.TX.applyRollDiffs(diff.changes);
+        await global.DB.logAudit({ entity: 'database', action: 'rolls-update', entityId: null, before: null, after: null,
+          details: `fields=${diff.changes.length}, rows=${res.updated}` });
+        closeModal();
+        toast(lang() ? `تم تحديث ${fmtNum(res.updated)} صفًا` : `Updated ${fmtNum(res.updated)} rows`, 'ok', 6000);
+        await App.refresh();
+      } catch (e) {
+        commitBtn.disabled = false;
+        commitBtn.textContent = lang() ? 'تطبيق التحديثات' : 'Apply the updates';
+        node.querySelector('#ru-error').textContent = (lang() ? 'فشل التطبيق: ' : 'Apply failed: ') + e.message;
+      }
+    });
+  }
+
   function openWarehouseDialog() {
     const node = el(`<div class="import-dialog">
       <p class="muted">${lang()
