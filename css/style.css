@@ -1840,3 +1840,35 @@ body.modal-open { overflow: hidden; }
 .field-hint { font-size: .76rem; margin-top: .25rem; color: var(--text-3); min-height: 1rem; }
 .field-hint.is-bad { color: var(--danger); font-weight: 600; }
 .field-hint.is-good { color: var(--success); font-weight: 600; }
+
+/* ===== settings: one card per group, one row per decision ===== */
+.set-card{ padding:0; overflow:hidden; }
+.set-row{
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  padding:16px 18px; border-bottom:1px solid var(--ui-line);
+}
+.set-row:last-child{ border-bottom:0; }
+.set-label{ min-width:0; display:flex; flex-direction:column; gap:4px; }
+.set-label strong{ font-size:.9rem; font-weight:800; color:var(--text); }
+.set-label .small{ line-height:1.7; max-width:62ch; }
+.set-control{ display:flex; align-items:center; gap:10px; flex:none; }
+.set-control input[type=text]{ min-width:260px; }
+.set-control input[type=number]{ width:120px; }
+.set-control select{ min-width:170px; }
+.set-mini{ display:flex; flex-direction:column; gap:4px; }
+.set-mini span{ font-size:.72rem; font-weight:700; color:var(--text-3); }
+.set-static{ font-size:.86rem; font-weight:700; color:var(--text-2); }
+
+@media (max-width:760px){
+  .set-row{ flex-direction:column; align-items:stretch; gap:10px; padding:14px; }
+  .set-control{ flex-wrap:wrap; gap:8px; }
+  .set-control input[type=text],
+  .set-control input[type=number],
+  .set-control select{ min-width:0; width:100%; }
+  .set-control .btn{ flex:1 1 auto; }
+  .set-mini{ flex:1 1 40%; }
+}
+
+/* the danger group is marked by its heading, not by an edge that reads as a line on a phone */
+.data-h.danger-h{ color: var(--danger); }
+.set-card.danger-zone{ border-inline-start: 0; }
