@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'amirix-v67-dynamic-paper-types';
+const CACHE = 'agrima-v70-accounts';
 
 const PRECACHE = [
   './',
@@ -22,8 +22,9 @@ const PRECACHE = [
   './assets/fonts/cairo-latin.woff2',
   './assets/fonts/cairo-latin-ext.woff2',
   './js/calculations.js',
-  './js/database.js',
-  './js/permissions.js',
+  './js/database.js?v=v59-cloud',
+  './js/agrima-cloud.js',
+  './js/permissions.js?v=v59-cloud',
   './js/ui.js',
   './js/table-filters.js',
   './js/transactions.js',
@@ -42,7 +43,7 @@ const PRECACHE = [
   './js/monthly-outlog.js',
   './js/reservations-print.js',
   './js/reports.js?v=v57-products',
-  './js/backup.js',
+  './js/backup.js?v=v84-backup-complete',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
   './assets/icons/icon-192.png',
