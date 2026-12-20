@@ -1830,3 +1830,13 @@ body.modal-open { overflow: hidden; }
 .role-card span { display: block; font-size: .76rem; color: var(--text-2); line-height: 1.6; }
 .role-card:has(input:checked) { border-color: var(--primary); background: var(--brand-soft); }
 @media (max-width: 640px) { .role-presets { grid-template-columns: 1fr; } }
+
+/* ---- مفتاح الصلاحية في شاشة المستخدمين ---- */
+.perm-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; overflow: hidden; background: var(--card); }
+.perm-switch label { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .95rem; cursor: pointer; font-size: .85rem; font-weight: 600; color: var(--text-2); }
+.perm-switch label + label { border-inline-start: 1px solid var(--line-strong); }
+.perm-switch input { margin: 0; }
+.perm-switch label:has(input:checked) { background: var(--primary); color: #fff; }
+.field-hint { font-size: .76rem; margin-top: .25rem; color: var(--text-3); min-height: 1rem; }
+.field-hint.is-bad { color: var(--danger); font-weight: 600; }
+.field-hint.is-good { color: var(--success); font-weight: 600; }
