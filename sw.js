@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v91-layout';
+const CACHE = 'agrima-v92-import';
 
 const PRECACHE = [
   './',
@@ -46,7 +46,7 @@ const PRECACHE = [
   './js/monthly-outlog.js',
   './js/reservations-print.js',
   './js/reports.js?v=v61-clsguard',
-  './js/backup.js?v=v85-importguard',
+  './js/backup.js?v=v86-importsection',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
   './assets/icons/icon-192.png',
