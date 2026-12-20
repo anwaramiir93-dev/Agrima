@@ -604,11 +604,11 @@
         taken += take;
         rest -= take;
       }
-      /* آخر صفحة تحمل الإجماليات والتوقيعات: لو تجاوزت سعتها نقسمها */
+      /* آخر صفحة تحمل الإجماليات والتوقيعات، وسعتها أقل: نُخرج الفائض
+         إلى صفحة أخيرة قصيرة بدل قسمة الصفحة نصفين. */
       if (chunks.length && chunks[chunks.length - 1].length > capLast) {
         const tail = chunks.pop();
-        const half = Math.ceil(tail.length / 2);
-        chunks.push(tail.slice(0, half), tail.slice(half));
+        chunks.push(tail.slice(0, capLast), tail.slice(capLast));
       }
     }
     return chunks.map((rowsChunk, i) => {
