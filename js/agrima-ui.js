@@ -114,7 +114,9 @@
     '\u2630': '<path d="M4 7h16M4 12h16M4 17h16"/>',
     '\u2699': '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
   };
-  var GLYPH_RE = new RegExp('[' + Object.keys(GLYPH).join('') + ']\uFE0F?', 'g');
+  /* alternation with the u flag: a surrogate pair in a character class splits into two
+     halves and matches a lone surrogate, which is how a glyph turned into the word undefined */
+  var GLYPH_RE = new RegExp('(' + Object.keys(GLYPH).join('|') + ')\uFE0F?', 'gu');
 
   function swapGlyphs(root) {
     if (!root) return;
@@ -136,11 +138,12 @@
       while ((m = GLYPH_RE.exec(txt))) {
         var ch = m[0].replace('\uFE0F', '');
         if (txt.slice(last, m.index)) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+        last = m.index + m[0].length;
+        if (!GLYPH[ch]) { continue; }
         var span = document.createElement('span');
         span.className = 'ui-glyph';
         span.innerHTML = svg(GLYPH[ch]);
         frag.appendChild(span);
-        last = m.index + m[0].length;
       }
       if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
       if (node.parentNode) node.parentNode.replaceChild(frag, node);
