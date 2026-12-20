@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v87-deviceonly';
+const CACHE = 'agrima-v88-localclear';
 
 const PRECACHE = [
   './',
@@ -23,7 +23,7 @@ const PRECACHE = [
   './assets/fonts/cairo-latin.woff2',
   './assets/fonts/cairo-latin-ext.woff2',
   './js/calculations.js',
-  './js/database.js?v=v61-deviceonly',
+  './js/database.js?v=v62-localclear',
   './js/agrima-cloud.js?v=v5-deviceonly',
   './js/agrima-ui.js?v=v11-ui',
   './js/agrima-legacy-import.js?v=v1',
