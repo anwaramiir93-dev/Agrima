@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v89-countcheck';
+const CACHE = 'agrima-v82-ui';
 
 const PRECACHE = [
   './',
@@ -23,15 +23,15 @@ const PRECACHE = [
   './assets/fonts/cairo-latin.woff2',
   './assets/fonts/cairo-latin-ext.woff2',
   './js/calculations.js',
-  './js/database.js?v=v62-localclear',
-  './js/agrima-cloud.js?v=v6-countcheck',
+  './js/database.js?v=v60-batchsync',
+  './js/agrima-cloud.js?v=v4-counts',
   './js/agrima-ui.js?v=v11-ui',
   './js/agrima-legacy-import.js?v=v1',
   './js/permissions.js?v=v59-cloud',
   './js/ui.js',
   './js/table-filters.js',
   './js/transactions.js?v=v51-clsguard',
-  './js/excel.js',
+  './js/excel.js?v=v51-importkey',
   './js/app.js?v=v57-products',
   './js/users.js',
   './js/rolls.js?v=v57-products',
@@ -45,8 +45,8 @@ const PRECACHE = [
   './js/daily-production-comparison.js',
   './js/monthly-outlog.js',
   './js/reservations-print.js',
-  './js/reports.js?v=v85-families',
-  './js/backup.js?v=v84-backup-complete',
+  './js/reports.js?v=v61-clsguard',
+  './js/backup.js?v=v85-importguard',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
   './assets/icons/icon-192.png',
