@@ -103,6 +103,14 @@
     '\u2605': '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',
     '\u25C9': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
     '\u23F1': '<circle cx="12" cy="13" r="7"/><path d="M12 13V9M10 3h4"/>',
+    '\u{1F333}': '<path d="M12 21v-5"/><path d="M12 16a5 5 0 0 1-5-5 4 4 0 0 1 1.2-2.8A4 4 0 0 1 12 4a4 4 0 0 1 3.8 4.2A4 4 0 0 1 17 11a5 5 0 0 1-5 5z"/>',
+    '\u{1F4D3}': '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/><path d="M12 8h4M12 12h4"/>',
+    '\u{1F4DA}': '<path d="M4 5h4v15H4z"/><path d="M8 5h4v15H8z"/><path d="M12 6l4-1 3 14-4 1z"/>',
+    '\u{1F4C8}': '<path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/>',
+    '\u{1F3E6}': '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8"/><path d="M3 21h18"/>',
+    '\u{1F4C2}': '<path d="M3 8h6l2 2h6v2"/><path d="M3 8v11h15l3-9H8"/>',
+    '\u2796': '<path d="M5 12h14"/>',
+    '\u{1F5D3}': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/><path d="M8 15h3"/>',
     '\u2699': '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
   };
   var GLYPH_RE = new RegExp('[' + Object.keys(GLYPH).join('') + ']\uFE0F?', 'g');
