@@ -1396,7 +1396,7 @@
         </div>
       </div>
       <div class="card weight-line" id="dash-reels-line"></div>
-      <div class="stats-grid">
+      <div class="stats-grid stats-grid--dash">
         ${cards.map((c) => `<div class="stat-card accent-${c.accent}">
           <div class="stat-icon">${c.icon}</div>
           <div class="stat-num">${c.num}</div>
@@ -1904,16 +1904,26 @@
         if (!settled) showBootError(watchdogMsg());
       }, 15000);
     };
-    armWatchdog();
-    boot().then(() => {
-      settled = true;
-      if (startupTimer) clearTimeout(startupTimer);
-      const loading = document.getElementById('boot-loading');
-      if (loading) loading.remove();
-    }).catch((error) => {
-      settled = true;
-      if (startupTimer) clearTimeout(startupTimer);
-      showBootError(error);
-    });
+    const begin = () => {
+      armWatchdog();
+      boot().then(() => {
+        settled = true;
+        if (startupTimer) clearTimeout(startupTimer);
+        const loading = document.getElementById('boot-loading');
+        if (loading) loading.remove();
+      }).catch((error) => {
+        settled = true;
+        if (startupTimer) clearTimeout(startupTimer);
+        showBootError(error);
+      });
+    };
+    /* cloud gate: offered once, never required. "Continue without syncing"
+       (or any failure of the sheet itself) boots straight into the local app
+       exactly as before. */
+    if (global.CLOUD && global.CLOUD.gate) {
+      global.CLOUD.gate().then(begin).catch(() => begin());
+    } else {
+      begin();
+    }
   });
 })(window);
