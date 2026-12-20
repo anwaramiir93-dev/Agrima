@@ -520,15 +520,12 @@
       const out = host.querySelector('#set-account');
       if (!out) return;
       try {
-        let name = '', role = '';
-        const c = global.CLOUD;
-        const sess = c && (c.session || (c.getSession && c.getSession()));
-        if (sess) {
-          name = sess.username || String(sess.email || '').split('@')[0] || '';
-          role = sess.role || '';
-        }
-        if (c && c.currentProfile) { const p = c.currentProfile(); if (p) { name = p.username || name; role = p.role || role; } }
-        out.textContent = [name, role === 'admin' ? (lang() ? 'مدير النظام' : 'administrator') : (role || '')].filter(Boolean).join(' · ') || '—';
+        let p = null;
+        try { p = JSON.parse(global.localStorage.getItem('agrima.cloud.profile') || 'null'); } catch (e) { p = null; }
+        const name = (p && (p.username || p.full_name || String(p.email || '').split('@')[0])) || '';
+        const role = (p && p.role) || '';
+        const roleText = role === 'admin' ? (lang() ? 'مدير النظام' : 'administrator') : role;
+        out.textContent = [name, roleText].filter(Boolean).join(' · ') || '—';
       } catch (e) { out.textContent = '—'; }
     })();
 
