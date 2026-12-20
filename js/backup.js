@@ -58,6 +58,7 @@
            (no timezone drift). */
         const wb = global.XLSX.read(buf);
         parsed = global.EXCEL.parseWorkbook(wb);
+        parsed.sheetsInfo = global.EXCEL.describeWorkbook(wb);
         parsed.fileFingerprint = fingerprint;
         parsed.fileName = file.name;
         existing = {
@@ -76,9 +77,28 @@
     function renderPreview() {
       const s = parsed.stats;
       const box = node.querySelector('#imp-preview');
+      const roleLabel = (r) => ({
+        movements: lang() ? 'الحركات والأصناف' : 'Movements and products',
+        balance: lang() ? 'أرصدة الأصناف' : 'Product balances',
+        unknown: lang() ? 'لا تنتمي لأي مجموعة معروفة — لن تُقرأ' : 'Not a dataset the app knows — it will not be read',
+        empty: lang() ? 'ورقة فارغة' : 'Empty sheet',
+      }[r] || r);
+      const sheetsHtml = (parsed.sheetsInfo || []).map((sh) => {
+        const head = `<tr><td><strong>${esc(sh.sheet)}</strong></td><td>${esc(roleLabel(sh.role))}</td><td class="num">${fmtNum(sh.rows)}</td></tr>`;
+        const sample = (sh.role === 'movements' || sh.role === 'balance') && sh.headers.length
+          ? `<tr><td colspan="3" class="sheet-sample">${[sh.headers].concat(sh.sample || []).map((r) =>
+              '<div class="sheet-row">' + r.map((c) => `<span>${esc(c)}</span>`).join('') + '</div>').join('')}</td></tr>`
+          : '';
+        return head + sample;
+      }).join('');
+      const sheetsTable = `
+        <table class="data-table imp-sheets">
+          <thead><tr><th>${lang() ? 'الورقة في الملف' : 'Sheet in the file'}</th><th>${lang() ? 'تُقرأ كـ' : 'Read as'}</th><th class="num">${lang() ? 'عدد الصفوف' : 'Rows'}</th></tr></thead>
+          <tbody>${sheetsHtml}</tbody>
+        </table>`;
       const willRemoveTx = Math.max(0, existing.tx.length - cls.dupTx.length);
       const willRemoveProd = Math.max(0, existing.prod.length - cls.existingProdKept.length);
-      box.innerHTML = `
+      box.innerHTML = sheetsTable + `
         <table class="data-table imp-recon">
           <thead><tr><th></th><th class="num">${lang() ? 'في الملف' : 'In the file'}</th><th class="num">${lang() ? 'على هذا الجهاز الآن' : 'On this device now'}</th><th class="num">${lang() ? 'بعد الاستبدال' : 'After replace'}</th></tr></thead>
           <tbody>
