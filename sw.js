@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v90-importguard';
+const CACHE = 'agrima-v91-layout';
 
 const PRECACHE = [
   './',
@@ -32,7 +32,7 @@ const PRECACHE = [
   './js/table-filters.js',
   './js/transactions.js?v=v51-clsguard',
   './js/excel.js?v=v51-importkey',
-  './js/app.js?v=v57-products',
+  './js/app.js?v=v58-dashgrid',
   './js/users.js',
   './js/rolls.js?v=v57-products',
   './js/inventory.js?v=v57-products',
