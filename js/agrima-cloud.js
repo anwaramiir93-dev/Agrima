@@ -373,58 +373,104 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
   /* ------------------------------------------------------------- pushing */
   const canWrite = (store) => state.write.indexOf(store) !== -1;
 
+  /* Rows per request. One request per row was the old behaviour and it made a
+     200-row import take minutes; a thousand rows would have taken hours. */
+  const PUSH_CHUNK = 100;
+
   async function push() {
     if (!global.DB || !global.DB.outboxList) return 0;
-    const entries = ((await global.DB.outboxList(400)) || []).slice(0, 400);
+    const entries = ((await global.DB.outboxList(1000)) || []).slice(0, 1000);
     if (!entries.length) return 0;
 
     const done = [];
     let sent = 0;
-    for (const entry of entries) {
-      if (sent >= PUSH_BATCH) break;
-      try {
-        if (entry.store === 'settings') {
-          const settingKey = (entry.payload && entry.payload.key != null) ? String(entry.payload.key) : String(entry.sid);
-          if (isLocalSetting(settingKey)) { done.push(entry.id); continue; }
-        }
-        /* this account may not write that table: drop the queued entry so the
-           queue keeps moving. The change stays on this device, and the
-           database would refuse it anyway. */
-        if (!canWrite(entry.store)) { done.push(entry.id); continue; }
+    const upserts = new Map();   /* table -> { store, rows: [{ id, row }] } */
+    const deletes = new Map();   /* store -> [{ id, sid }] */
+    const localDeletes = [];     /* settings deletes, one key at a time */
 
-        if (entry.op === 'delete') {
-          if (entry.store === 'settings') {
-            await rest(tableFor('settings') + '?key=eq.' + encodeURIComponent(entry.sid), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-          } else if (entry.store === 'audit') {
-            await rest(tableFor('audit') + '?sid=eq.' + encodeURIComponent(entry.sid), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    for (const entry of entries) {
+      if (entry.store === 'settings') {
+        const settingKey = (entry.payload && entry.payload.key != null) ? String(entry.payload.key) : String(entry.sid);
+        if (isLocalSetting(settingKey)) { done.push(entry.id); continue; }
+      }
+      if (!canWrite(entry.store)) { done.push(entry.id); continue; }
+
+      if (entry.op === 'delete') {
+        if (entry.store === 'settings') { localDeletes.push(entry); continue; }
+        const list = deletes.get(entry.store) || [];
+        list.push({ id: entry.id, sid: entry.sid, at: entry.at });
+        deletes.set(entry.store, list);
+        continue;
+      }
+
+      let record = entry.payload || null;
+      if (!record && global.DB.getBySid) record = await global.DB.getBySid(entry.store, entry.sid);
+      if (!record) { done.push(entry.id); continue; }
+      record = await remapOut(entry.store, record);
+      const table = tableFor(entry.store);
+      const bucket = upserts.get(table) || { store: entry.store, rows: [] };
+      bucket.rows.push({ id: entry.id, row: buildRow(entry.store, record, entry) });
+      upserts.set(table, bucket);
+    }
+
+    /* upserts: one request per 100 rows, per table */
+    for (const [table, bucket] of upserts) {
+      const conflict = bucket.store === 'settings' ? 'key' : 'sid';
+      for (let i = 0; i < bucket.rows.length; i += PUSH_CHUNK) {
+        const chunk = bucket.rows.slice(i, i + PUSH_CHUNK);
+        try {
+          await rest(table + '?on_conflict=' + conflict, {
+            method: 'POST',
+            body: chunk.map((c) => c.row),
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
+          });
+          chunk.forEach((c) => done.push(c.id));
+          sent += chunk.length;
+        } catch (err) {
+          state.error = err.message || String(err);
+          if (err.code === '23505') state.error = 'DUPLICATE_NUMBER';
+          break;                       /* keep the rest queued for the next pass */
+        }
+      }
+    }
+
+    /* deletes: one request per 100 rows */
+    for (const [store, list] of deletes) {
+      const table = tableFor(store);
+      for (let i = 0; i < list.length; i += PUSH_CHUNK) {
+        const chunk = list.slice(i, i + PUSH_CHUNK);
+        const ids = chunk.map((c) => '"' + String(c.sid) + '"').join(',');
+        try {
+          if (store === 'audit') {
+            await rest(table + '?sid=in.(' + ids + ')', { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
           } else {
-            await rest(tableFor(entry.store) + '?sid=eq.' + encodeURIComponent(entry.sid), {
+            await rest(table + '?sid=in.(' + ids + ')', {
               method: 'PATCH',
-              body: { deleted: true, updated_at: entry.at || new Date().toISOString() },
+              body: { deleted: true, updated_at: new Date().toISOString() },
               headers: { Prefer: 'return=minimal' }
             });
           }
-        } else {
-          let record = entry.payload || null;
-          if (!record && global.DB.getBySid) record = await global.DB.getBySid(entry.store, entry.sid);
-          if (!record) { done.push(entry.id); continue; }
-          record = await remapOut(entry.store, record);
-          const row = buildRow(entry.store, record, entry);
-          const conflict = entry.store === 'settings' ? 'key' : 'sid';
-          await rest(tableFor(entry.store) + '?on_conflict=' + conflict, {
-            method: 'POST',
-            body: [row],
-            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
-          });
+          chunk.forEach((c) => done.push(c.id));
+          sent += chunk.length;
+        } catch (err) {
+          state.error = err.message || String(err);
+          break;
         }
+      }
+    }
+
+    /* settings deletes stay one key at a time: keys are arbitrary text */
+    for (const entry of localDeletes) {
+      try {
+        await rest(tableFor('settings') + '?key=eq.' + encodeURIComponent(entry.sid), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
         done.push(entry.id);
         sent++;
       } catch (err) {
         state.error = err.message || String(err);
-        if (err.code === '23505') state.error = 'DUPLICATE_NUMBER';
         break;
       }
     }
+
     if (done.length) await global.DB.outboxRemove(done);
     return sent;
   }
