@@ -565,6 +565,13 @@
       probe.classList.add('probe');
       probe.style.cssText = 'position:fixed; visibility:hidden; left:-9999px; top:0;';
       document.body.appendChild(probe);
+      /* القياس بقيم الطباعة لا بقيم الشاشة: القاعدة المطبوعة تُضيّق الحشو
+         وتصغّر الخط، فنطبق نفس القيم على نسخة القياس. */
+      probe.querySelectorAll('.rp-table th, .rp-table td').forEach((cell) => {
+        cell.style.padding = '5px 8px';
+        cell.style.lineHeight = '1.35';
+        cell.style.fontSize = '11.5px';
+      });
       const contentEl = probe.querySelector('.rp-content');
       const tbodyEl = probe.querySelector('tbody');
       const firstRow = tbodyEl.querySelector('tr');
