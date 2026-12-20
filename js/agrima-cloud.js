@@ -64,6 +64,8 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     fullName: null,
     role: null,
     syncing: false,
+    mismatch: null,
+    lastCountCheck: 0,
     lastSync: null,
     pending: 0,
     error: null,
@@ -330,6 +332,33 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
 
   const tableFor = (store) => 'agrima_' + store;
 
+  /* مطابقة العدد لكل جدول: الجهاز يقول الحقيقة لو نسخته ناقصة.
+     تُشغَّل عند استقرار المزامنة فقط، ومرة كل خمس دقائق كحد أقصى. */
+  const COUNT_CHECK_MS = 5 * 60 * 1000;
+  async function checkCounts() {
+    const bad = {};
+    for (const store of STORES) {
+      if (!canRead(store)) continue;
+      if (store === 'settings') continue;
+      try {
+        const res = await fetch(CFG.url + '/rest/v1/' + tableFor(store) + '?select=sid&deleted=is.false&limit=1', {
+          headers: {
+            apikey: CFG.key,
+            Authorization: 'Bearer ' + (await accessToken()),
+            Prefer: 'count=exact',
+            Range: '0-0'
+          }
+        });
+        const range = res.headers.get('content-range') || '';
+        const server = Number(String(range).split('/')[1]);
+        if (!Number.isFinite(server)) continue;
+        const local = await global.DB.count(store);
+        if (local !== server) bad[store] = { local: local, server: server };
+      } catch (e) { /* a failed count is not a mismatch */ }
+    }
+    return bad;
+  }
+
   async function remapOut(store, record) {
     const out = Object.assign({}, record);
     if ((store === 'purchases' || store === 'supreturns') && record.supplierId != null) {
@@ -589,6 +618,15 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
         state.error = 'STUCK ' + stillWaiting + ' rows waiting — ' + T('لم تُرفع بعد', 'not uploaded yet');
       }
       if (!state.error) state.lastSync = new Date().toISOString();
+      if (!state.error) {
+        const nowMs = Date.now();
+        if (!state.lastCountCheck || nowMs - state.lastCountCheck > COUNT_CHECK_MS) {
+          state.lastCountCheck = nowMs;
+          try { state.mismatch = await checkCounts(); } catch (e) { state.mismatch = null; }
+        }
+      } else {
+        state.mismatch = null;
+      }
     } catch (err) {
       state.error = err.message || String(err);
       pushError(state.error);
@@ -723,13 +761,20 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           chip.classList.toggle('is-syncing', !!s.syncing);
           const pend = Number(s.pending) || 0;
           const stuck = !!s.error && s.error !== 'offline';
+          const shortTables = s.mismatch ? Object.keys(s.mismatch) : [];
+          const short = shortTables.length > 0;
           chip.classList.toggle('is-err', stuck);
-          chip.classList.toggle('is-ok', !s.syncing && !stuck && !pend);
-          chip.textContent = s.syncing ? '◌' : (stuck ? '☁⚠' : (pend ? '☁' + pend : '☁✓'));
+          chip.classList.toggle('is-short', !stuck && short);
+          chip.classList.toggle('is-ok', !s.syncing && !stuck && !short && !pend);
+          chip.textContent = s.syncing ? '◌' : (stuck ? '☁⚠' : (short ? '☁↓' : (pend ? '☁' + pend : '☁✓')));
           const last = s.lastSync ? new Date(s.lastSync).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
           let title = (s.syncing ? T('المزامنة جارية…', 'Sync running…') : (T('آخر مزامنة: ', 'Last sync: ') + last));
           if (pend) title += '\n' + pend + T(' عملية في الانتظار', ' pending');
           if (s.error && s.error !== 'offline') title += '\n⚠ ' + s.error;
+          if (shortTables.length) {
+            title += '\n' + T('نسخة هذا الجهاز ناقصة:', 'this device is missing rows:');
+            shortTables.forEach((k) => { title += '\n' + k + ' ' + s.mismatch[k].local + '/' + s.mismatch[k].server; });
+          }
           if (!navigator.onLine) title += '\n' + T('بدون إنترنت', 'offline');
           title += '\n' + (s.username || '');
           chip.title = title;
@@ -986,7 +1031,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
 
 (function (global) {
   'use strict';
-  var CSS = "/* =========================================================================\n   cloud.css \u2014 the login page, the sync chip and the admin screens.\n   Additive only: no existing screen is restyled.\n   ========================================================================= */\n\n/* nothing behind the login page is visible or reachable */\nhtml[data-locked] body > #app { display: none !important; }\n\n/* ---------- topbar: sync chip + sign-out ---------- */\n.sync-chip {\n  font-size: .82rem;\n  font-weight: 700;\n  color: var(--primary-dark);\n  min-width: 38px;\n  letter-spacing: .3px;\n}\n.sync-chip.is-off { color: var(--text-3); }\n.sync-chip.is-syncing { color: var(--primary); animation: agrima-pulse 1.1s ease-in-out infinite; }\n@keyframes agrima-pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }\n\n.topbar-logout {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  min-height: 34px;\n  padding: 0 11px;\n  border: 1px solid var(--line-strong);\n  border-radius: var(--radius-xs, 8px);\n  background: var(--card);\n  color: var(--text-2);\n  font: inherit;\n  font-size: .78rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.topbar-logout:hover { border-color: var(--brand-line); background: var(--brand-soft); color: var(--primary-dark); }\n\n/* ---------- login page ---------- */\n.agrima-login {\n  position: fixed;\n  inset: 0;\n  z-index: 99999;\n  display: grid;\n  place-items: center;\n  padding: clamp(12px, 3vw, 24px);\n  overflow-y: auto;\n  background:\n    radial-gradient(circle at 15% 12%, rgba(8, 126, 121, .26), transparent 40%),\n    linear-gradient(150deg, #073C45 0%, #07545A 52%, #087E79 100%);\n}\n.agrima-login-card {\n  width: min(100%, 396px);\n  margin: auto;\n  padding: clamp(20px, 4vw, 30px);\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n  background: var(--card);\n  color: var(--text);\n  border-radius: 18px;\n  box-shadow: 0 18px 48px rgba(0, 0, 0, .28);\n}\n.agrima-login-brand {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  color: var(--primary);\n  font-size: 20px;\n  font-weight: 850;\n  letter-spacing: .4px;\n}\n.agrima-login-mark { width: 34px; height: 34px; object-fit: contain; }\n.agrima-login-card h1 { font-size: 1.24rem; line-height: 1.4; margin: 8px 0 0; }\n.agrima-login-sub { font-size: .83rem; line-height: 1.7; color: var(--text-2); margin: 0 0 6px; }\n.agrima-login-card label { font-size: .78rem; font-weight: 750; color: var(--text-2); margin-top: 3px; }\n.agrima-login-card input {\n  width: 100%;\n  min-height: 46px;\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: #FBFDFC;\n  color: var(--text);\n  font: inherit;\n  font-size: .92rem;\n  outline: none;\n}\n.agrima-login-card input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(8, 126, 121, .14); }\n.agrima-login-submit { width: 100%; min-height: 46px; margin-top: 6px; }\n.agrima-login-submit:disabled { opacity: .65; cursor: wait; }\n.agrima-login-error { min-height: 0; color: #B3261E; font-size: .8rem; line-height: 1.55; }\n.agrima-login-error:not(:empty) { padding: 8px 10px; border-radius: 8px; background: #FFF1F0; }\n.agrima-login-note { margin: 3px 0 0; text-align: center; color: var(--text-3); font-size: .7rem; line-height: 1.6; }\n\n@media (max-width: 480px) {\n  .agrima-login-card { padding: 20px; border-radius: 15px; gap: 8px; }\n  .agrima-login-card h1 { font-size: 1.12rem; }\n  .topbar-logout span:not([aria-hidden]) { display: none; }\n}\n\n/* ---------- admin: users screen ---------- */\n.perm-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));\n  gap: .35rem .8rem;\n  padding: .6rem .7rem;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm, 10px);\n  background: var(--bg);\n  max-height: 320px;\n  overflow-y: auto;\n}\n.perm-item {\n  display: flex;\n  align-items: center;\n  gap: .45rem;\n  font-size: .84rem;\n  color: var(--text);\n  cursor: pointer;\n  padding: .18rem 0;\n}\n.perm-item input { width: 16px; height: 16px; accent-color: var(--primary); }\n.perm-item input:disabled + span { color: var(--text-2); }\n.btn-xs { padding: .2rem .5rem; font-size: .74rem; min-height: 28px; }\n.badge {\n  display: inline-block;\n  padding: .1rem .45rem;\n  border-radius: 6px;\n  font-size: .72rem;\n  font-weight: 700;\n}\n.badge-ok { background: var(--success-soft, #EAF4EF); color: var(--success, #2F7D57); }\n.badge-off { background: var(--warning-soft, #F8F1E3); color: var(--warning, #B0772A); }\n";
+  var CSS = "/* =========================================================================\n   cloud.css \u2014 the login page, the sync chip and the admin screens.\n   Additive only: no existing screen is restyled.\n   ========================================================================= */\n\n/* nothing behind the login page is visible or reachable */\nhtml[data-locked] body > #app { display: none !important; }\n\n/* ---------- topbar: sync chip + sign-out ---------- */\n.sync-chip {\n  font-size: .82rem;\n  font-weight: 700;\n  color: var(--primary-dark);\n  min-width: 38px;\n  letter-spacing: .3px;\n}\n.sync-chip.is-off { color: var(--text-3); }\n.sync-chip.is-short { color: #B0772A; border-color: #F0DFC0; background: #FDF7EC; }\n.sync-chip.is-syncing { color: var(--primary); animation: agrima-pulse 1.1s ease-in-out infinite; }\n@keyframes agrima-pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }\n\n.topbar-logout {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  min-height: 34px;\n  padding: 0 11px;\n  border: 1px solid var(--line-strong);\n  border-radius: var(--radius-xs, 8px);\n  background: var(--card);\n  color: var(--text-2);\n  font: inherit;\n  font-size: .78rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.topbar-logout:hover { border-color: var(--brand-line); background: var(--brand-soft); color: var(--primary-dark); }\n\n/* ---------- login page ---------- */\n.agrima-login {\n  position: fixed;\n  inset: 0;\n  z-index: 99999;\n  display: grid;\n  place-items: center;\n  padding: clamp(12px, 3vw, 24px);\n  overflow-y: auto;\n  background:\n    radial-gradient(circle at 15% 12%, rgba(8, 126, 121, .26), transparent 40%),\n    linear-gradient(150deg, #073C45 0%, #07545A 52%, #087E79 100%);\n}\n.agrima-login-card {\n  width: min(100%, 396px);\n  margin: auto;\n  padding: clamp(20px, 4vw, 30px);\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n  background: var(--card);\n  color: var(--text);\n  border-radius: 18px;\n  box-shadow: 0 18px 48px rgba(0, 0, 0, .28);\n}\n.agrima-login-brand {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  color: var(--primary);\n  font-size: 20px;\n  font-weight: 850;\n  letter-spacing: .4px;\n}\n.agrima-login-mark { width: 34px; height: 34px; object-fit: contain; }\n.agrima-login-card h1 { font-size: 1.24rem; line-height: 1.4; margin: 8px 0 0; }\n.agrima-login-sub { font-size: .83rem; line-height: 1.7; color: var(--text-2); margin: 0 0 6px; }\n.agrima-login-card label { font-size: .78rem; font-weight: 750; color: var(--text-2); margin-top: 3px; }\n.agrima-login-card input {\n  width: 100%;\n  min-height: 46px;\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: #FBFDFC;\n  color: var(--text);\n  font: inherit;\n  font-size: .92rem;\n  outline: none;\n}\n.agrima-login-card input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(8, 126, 121, .14); }\n.agrima-login-submit { width: 100%; min-height: 46px; margin-top: 6px; }\n.agrima-login-submit:disabled { opacity: .65; cursor: wait; }\n.agrima-login-error { min-height: 0; color: #B3261E; font-size: .8rem; line-height: 1.55; }\n.agrima-login-error:not(:empty) { padding: 8px 10px; border-radius: 8px; background: #FFF1F0; }\n.agrima-login-note { margin: 3px 0 0; text-align: center; color: var(--text-3); font-size: .7rem; line-height: 1.6; }\n\n@media (max-width: 480px) {\n  .agrima-login-card { padding: 20px; border-radius: 15px; gap: 8px; }\n  .agrima-login-card h1 { font-size: 1.12rem; }\n  .topbar-logout span:not([aria-hidden]) { display: none; }\n}\n\n/* ---------- admin: users screen ---------- */\n.perm-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));\n  gap: .35rem .8rem;\n  padding: .6rem .7rem;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm, 10px);\n  background: var(--bg);\n  max-height: 320px;\n  overflow-y: auto;\n}\n.perm-item {\n  display: flex;\n  align-items: center;\n  gap: .45rem;\n  font-size: .84rem;\n  color: var(--text);\n  cursor: pointer;\n  padding: .18rem 0;\n}\n.perm-item input { width: 16px; height: 16px; accent-color: var(--primary); }\n.perm-item input:disabled + span { color: var(--text-2); }\n.btn-xs { padding: .2rem .5rem; font-size: .74rem; min-height: 28px; }\n.badge {\n  display: inline-block;\n  padding: .1rem .45rem;\n  border-radius: 6px;\n  font-size: .72rem;\n  font-weight: 700;\n}\n.badge-ok { background: var(--success-soft, #EAF4EF); color: var(--success, #2F7D57); }\n.badge-off { background: var(--warning-soft, #F8F1E3); color: var(--warning, #B0772A); }\n";
   function injectCSS() {
     if (document.getElementById('agrima-cloud-style')) return;
     var st = document.createElement('style');
