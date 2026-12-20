@@ -476,12 +476,21 @@
       </div>
 
       <h3 class="data-h">٢. ${lang() ? 'إخراج البيانات' : 'Take data out'}</h3>
-      <div class="card">
-        <p class="muted small">${lang() ? 'ملفات إكسل للقراءة والمراجعة.' : 'Excel files for reading and review.'}</p>
-        <div class="btn-row">
-          <button class="btn btn-primary" id="ie-exp-inv">📊 ${lang() ? 'الأرصدة' : 'Balances'}</button>
-          <button class="btn btn-primary" id="ie-exp-tx">🧾 ${lang() ? 'الحركات' : 'Movements'}</button>
-          <button class="btn btn-primary" id="ie-exp-rolls">🗂 ${lang() ? 'الرولات والبكر' : 'Rolls & reels'}</button>
+      <div class="grid-3">
+        <div class="card">
+          <h3>📊 ${lang() ? 'الأرصدة' : 'Balances'}</h3>
+          <p class="muted small">${lang() ? 'رصيد كل صنف (جرام/مقاس) محسوبًا من الحركات، بصيغة إكسل.' : 'The balance of every product (gram/size) computed from the movements, as an Excel file.'}</p>
+          <div class="btn-row"><button class="btn btn-primary" id="ie-exp-inv">${lang() ? 'تصدير الأرصدة' : 'Export balances'}</button></div>
+        </div>
+        <div class="card">
+          <h3>🧾 ${lang() ? 'الحركات' : 'Movements'}</h3>
+          <p class="muted small">${lang() ? 'سجل الحركات كاملًا — كل صف كما هو في الشاشة.' : 'The full movement log — every row exactly as it appears in the app.'}</p>
+          <div class="btn-row"><button class="btn btn-primary" id="ie-exp-tx">${lang() ? 'تصدير الحركات' : 'Export movements'}</button></div>
+        </div>
+        <div class="card">
+          <h3>🗂 ${lang() ? 'الرولات والبكر' : 'Rolls and reels'}</h3>
+          <p class="muted small">${lang() ? 'كل رول وبكراته: المقاس والوزن والجرام والحالة.' : 'Every roll with its reels: size, weight, gram and status.'}</p>
+          <div class="btn-row"><button class="btn btn-primary" id="ie-exp-rolls">${lang() ? 'تصدير الرولات' : 'Export rolls'}</button></div>
         </div>
       </div>
 
@@ -510,7 +519,7 @@
 
       <h3 class="data-h">٤. ${lang() ? 'المزامنة' : 'Sync'}</h3>
       <div class="card" id="ie-sync-card">
-        <div class="sync-head"><strong id="ie-sync-pct">—</strong><span class="muted small" id="ie-sync-state"></span></div>
+        <div class="sync-head"><strong id="ie-sync-pct">—</strong><span class="muted small" id="ie-sync-state">${lang() ? 'جارٍ العدّ…' : 'counting…'}</span></div>
         <div class="sync-bar"><span id="ie-sync-fill" style="width:0%"></span></div>
         <div class="muted small" id="ie-sync-counts"></div>
       </div>
@@ -529,6 +538,10 @@
       try { p = await global.CLOUD.syncProgress(); } catch (e) { return; }
       if (!p || !host.querySelector('#ie-sync-pct')) return;
       const pct = host.querySelector('#ie-sync-pct');
+      const note = (p.excluded && p.excluded.length)
+        ? (lang() ? ' · غير محسوب: ' + p.excluded.map((x) => ({ rolls: 'الرولات', reels: 'البكر', transactions: 'الحركات', products: 'الأصناف' }[x] || x)).join('، ')
+                  : ' · not counted: ' + p.excluded.join(', '))
+        : '';
       const fill = host.querySelector('#ie-sync-fill');
       const st = host.querySelector('#ie-sync-state');
       const cnt = host.querySelector('#ie-sync-counts');
@@ -541,14 +554,14 @@
         fill.style.width = done + '%';
         pct.textContent = done + '%';
         st.textContent = lang() ? 'جارٍ الرفع…' : 'uploading…';
-        cnt.textContent = lang()
+        cnt.textContent = (lang()
           ? `في الانتظار: ${fmtNum(p.queued)} · وصل إلى الخادم: ${fmtNum(p.server)}`
-          : `Queued: ${fmtNum(p.queued)} · Reached the server: ${fmtNum(p.server)}`;
+          : `Queued: ${fmtNum(p.queued)} · Reached the server: ${fmtNum(p.server)}`) + note;
       } else if (p.syncing) {
         bar.style.display = 'none';
         pct.textContent = lang() ? 'تم' : 'Done';
         st.textContent = lang() ? 'جارٍ التحقق من الخادم…' : 'checking the server…';
-        cnt.textContent = lang() ? `وصل إلى الخادم: ${fmtNum(p.server)}` : `Reached the server: ${fmtNum(p.server)}`;
+        cnt.textContent = (lang() ? `وصل إلى الخادم: ${fmtNum(p.server)}` : `Reached the server: ${fmtNum(p.server)}`) + note;
       } else {
         /* خامل: لا شريط متجمّد عند 100% — وقت آخر مزامنة بدلاً منه */
         bar.style.display = 'none';
@@ -556,9 +569,9 @@
         st.textContent = p.lastSync
           ? (lang() ? 'آخر مزامنة: ' + new Date(p.lastSync).toLocaleString('ar-EG') : 'Last sync: ' + new Date(p.lastSync).toLocaleString())
           : (lang() ? 'لا شيء في الانتظار' : 'Nothing waiting');
-        cnt.textContent = lang()
+        cnt.textContent = (lang()
           ? `كل الصفوف على الخادم: ${fmtNum(p.server)}`
-          : `All rows are on the server: ${fmtNum(p.server)}`;
+          : `All rows are on the server: ${fmtNum(p.server)}`) + note;
       }
     }
     paintSync();
