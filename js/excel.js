@@ -505,6 +505,34 @@
   }
 
   /* =========================== EXPORTS =========================== */
+
+  /* وصف أوراق الملف قبل الاستيراد: أي ورقة، وإلى أي مجموعة تنتمي، وكم صفًّا
+     فيها، وأول صفوفها بعناوينها كما هي في الملف. ورقة لا تنتمي لشيء تُذكر
+     صراحةً بدل أن تُترك خارج الجرد. */
+  function describeWorkbook(wb) {
+    const out = [];
+    const txName = wb.SheetNames.find((n) => norm(n).includes(norm('انتاج')) || norm(n).includes(norm('مبيعات')) || norm(n).includes(norm('production')));
+    const prodName = wb.SheetNames.find((n) => norm(n).includes(norm('الرصيد')) || norm(n).includes(norm('رصيد')) || norm(n).includes(norm('balance')));
+    for (const name of wb.SheetNames) {
+      const ws = wb.Sheets[name];
+      if (!ws || !ws['!ref']) { out.push({ sheet: name, role: 'empty', rows: 0, headers: [], sample: [] }); continue; }
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const rows = [];
+      for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 6); r++) {
+        const cells = [];
+        for (let c = range.s.c; c <= Math.min(range.e.c, range.s.c + 10); c++) {
+          const cell = ws[XLSX.utils.encode_cell({ r, c })];
+          cells.push(cell && cell.v !== undefined ? String(cell.v) : '');
+        }
+        rows.push(cells);
+      }
+      const dataRows = Math.max(0, range.e.r - range.s.r);
+      const role = name === txName ? 'movements' : (name === prodName ? 'balance' : 'unknown');
+      out.push({ sheet: name, role, rows: dataRows, headers: rows[0] || [], sample: rows.slice(1, 5) });
+    }
+    return out;
+  }
+
   /* نسخة كاملة بصيغة إكسل: تُقرأ بالعين وتُحفظ، وليست صيغة الاستعادة.
      الاستعادة تبقى على ملف JSON. أول ورقة تشرح الملف نفسه. */
   async function exportFullWorkbook() {
@@ -654,7 +682,7 @@
 
   global.EXCEL = {
     SYNONYMS_TX, SYNONYMS_PROD, norm, findSheet, mapColumns, findHeaderRow,
-    excelDateToStr, parseWorkbook, parseWarehouseWorkbook, classifyImport, commitImport,
+    excelDateToStr, parseWorkbook, parseWarehouseWorkbook, describeWorkbook, classifyImport, commitImport,
     fileFingerprint, checkFileImported, logFileImport, buildTxSheet,
     exportInventory, exportInventoryBuckets, exportTransactions, exportReportAOA, exportFullWorkbook, TX_EXPORT_HEADERS,
   };
