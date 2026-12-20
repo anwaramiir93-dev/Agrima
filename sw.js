@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v82-import';
+const CACHE = 'agrima-v83-pager';
 
 const PRECACHE = [
   './',
