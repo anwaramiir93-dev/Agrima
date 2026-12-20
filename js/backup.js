@@ -476,21 +476,13 @@
       </div>
 
       <h3 class="data-h">٢. ${lang() ? 'إخراج البيانات' : 'Take data out'}</h3>
-      <div class="grid-3">
-        <div class="card">
-          <h3>📊 ${lang() ? 'الأرصدة' : 'Balances'}</h3>
-          <p class="muted small">${lang() ? 'رصيد كل صنف (جرام/مقاس) محسوبًا من الحركات، بصيغة إكسل.' : 'The balance of every product (gram/size) computed from the movements, as an Excel file.'}</p>
-          <div class="btn-row"><button class="btn btn-primary" id="ie-exp-inv">${lang() ? 'تصدير الأرصدة' : 'Export balances'}</button></div>
-        </div>
-        <div class="card">
-          <h3>🧾 ${lang() ? 'الحركات' : 'Movements'}</h3>
-          <p class="muted small">${lang() ? 'سجل الحركات كاملًا — كل صف كما هو في الشاشة.' : 'The full movement log — every row exactly as it appears in the app.'}</p>
-          <div class="btn-row"><button class="btn btn-primary" id="ie-exp-tx">${lang() ? 'تصدير الحركات' : 'Export movements'}</button></div>
-        </div>
-        <div class="card">
-          <h3>🗂 ${lang() ? 'الرولات والبكر' : 'Rolls and reels'}</h3>
-          <p class="muted small">${lang() ? 'كل رول وبكراته: المقاس والوزن والجرام والحالة.' : 'Every roll with its reels: size, weight, gram and status.'}</p>
-          <div class="btn-row"><button class="btn btn-primary" id="ie-exp-rolls">${lang() ? 'تصدير الرولات' : 'Export rolls'}</button></div>
+      <div class="card">
+        <h3>📊 ${lang() ? 'نسخة إكسل كاملة' : 'A full Excel copy'}</h3>
+        <p class="muted small">${lang()
+          ? 'ملف واحد بورقة لكل مجموعة: الحركات، الأصناف، الرولات والبكر، أذون الصرف، العملاء، الموردون، المشتريات، الاستلام، المرتجعات، سجل العمليات — وأول ورقة تشرح محتوى الملف وتاريخه. للقراءة والحفظ، وليست صيغة استعادة.'
+          : 'One workbook with a sheet per dataset — movements, products, rolls and reels, permits, customers, suppliers, purchases, receives, returns and the activity log — with a first sheet explaining what is inside and when it was taken. For reading and keeping; it is not the restore format.'}</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="ie-exp-all">📊 ${lang() ? 'تنزيل نسخة إكسل كاملة' : 'Download the full Excel copy'}</button>
         </div>
       </div>
 
@@ -587,34 +579,19 @@
     });
     host.querySelector('#ie-bal-replace').addEventListener('click', () => openImportDialog());
     host.querySelector('#ie-wh').addEventListener('click', () => openWarehouseDialog());
-    host.querySelector('#ie-exp-inv').addEventListener('click', () => {
-      global.EXCEL.exportInventoryBuckets([...App.state.balancesW.values()], App.state.settings.weightFactor);
-      toast(lang() ? 'تم التنزيل' : 'downloaded', 'ok');
-    });
-    host.querySelector('#ie-exp-tx').addEventListener('click', () => {
-      global.EXCEL.exportTransactions(App.state.transactions);
-      toast(lang() ? 'تم التنزيل' : 'downloaded', 'ok');
-    });
-    host.querySelector('#ie-exp-rolls').addEventListener('click', async () => {
-      const [rolls, reels] = await Promise.all([global.DB.getAll('rolls'), global.DB.getAll('reels')]);
-      const byRoll = new Map();
-      for (const r of reels) {
-        if (!byRoll.has(r.rollNo)) byRoll.set(r.rollNo, []);
-        byRoll.get(r.rollNo).push(r);
+    host.querySelector('#ie-exp-all').addEventListener('click', async () => {
+      const btn = host.querySelector('#ie-exp-all');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await global.EXCEL.exportFullWorkbook();
+        toast(lang()
+          ? `تم تنزيل نسخة إكسل: ${fmtNum(res.sheets.length)} ورقة`
+          : `Excel copy downloaded: ${res.sheets.length} sheets`, 'ok', 6000);
+      } catch (e) {
+        toast(lang() ? `فشل التصدير: ${e.message}` : `Export failed: ${e.message}`, 'err');
+      } finally {
+        if (btn) btn.disabled = false;
       }
-      const rows = [];
-      rolls.slice().sort((a, b) => a.rollNo - b.rollNo).forEach((roll) => {
-        (byRoll.get(roll.rollNo) || []).sort((a, b) => a.reelNo - b.reelNo).forEach((x) => {
-          rows.push([roll.rollNo, roll.date || '', x.reelNo, x.size == null ? '' : x.size,
-            x.weight == null ? '' : x.weight, x.gram == null ? '' : x.gram,
-            x.quality || '', global.TX.REEL_STATUS[x.status] || x.status, x.source === 'excel' ? (lang() ? 'مستوردة' : 'imported') : (lang() ? 'تسجيل بكر' : 'app')]);
-        });
-      });
-      global.EXCEL.exportReportAOA(lang() ? 'الرولات والبكر' : 'Rolls & reels',
-        [lang() ? 'رقم الرول' : 'Roll', lang() ? 'تاريخ الرول' : 'Roll date', lang() ? 'رقم البكرة' : 'Reel',
-         t('size'), `${ar_() ? 'الوزن (كجم)' : 'Weight (kg)'}`, t('gsm'), t('quality'), lang() ? 'الحالة' : 'Status', lang() ? 'المصدر' : 'Source'],
-        rows, null, 'الرولات_والبكر');
-      toast(lang() ? 'تم التنزيل' : 'downloaded', 'ok');
     });
     function ar_() { return lang(); }
   }
