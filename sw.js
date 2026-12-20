@@ -13,7 +13,7 @@ const PRECACHE = [
   './index.html',
   './manifest.json',
   './assets/icons/amirix-mark.svg',
-  './css/style.css',
+  './css/style.css?v=v101-settings',
   './js/customer-profiles.js',
   './css/print.css?v=v51-printfill',
   './css/ui-system.css?v=v11-ui',
