@@ -559,17 +559,26 @@
     probe.classList.add('probe');
     probe.style.cssText = 'position:fixed; visibility:hidden; left:-9999px; top:0;';
     document.body.appendChild(probe);
+    /* الصفحة تُملأ بالقياس الفعلي: نضيف صفوفاً حتى يفيض المحتوى، فيكون
+       عدد الصفوف هو ما يطبع فعلاً — لا تقدير بمتوسط ارتفاع الصف (كان يترك
+       ربع الصفحة فارغاً ويضيف صفحات بلا داعٍ). */
     const contentEl = probe.querySelector('.rp-content');
-    const theadH = probe.querySelector('thead').offsetHeight;
-    const tfootEl = probe.querySelector('tfoot');
-    const tfootH = tfootEl ? tfootEl.offsetHeight : 0;
-    const trs = [...probe.querySelectorAll('tbody tr')];
-    const hs = trs.map((tr) => tr.offsetHeight);
-    const avgH = hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : 20;
-    const contentSpace = contentEl.clientHeight;
+    const tbodyEl = probe.querySelector('tbody');
+    const firstRow = tbodyEl.querySelector('tr');
+    const rowHTML = firstRow
+      ? firstRow.outerHTML
+      : `<tr>${meta.headers.map(() => '<td>&nbsp;</td>').join('')}</tr>`;
+    tbodyEl.innerHTML = '';
+    let capacity = 0;
+    for (let i = 1; i <= 120; i += 1) {
+      tbodyEl.insertAdjacentHTML('beforeend', rowHTML);
+      if (contentEl.scrollHeight > contentEl.clientHeight + 1) { capacity = i - 1; break; }
+      capacity = i;
+    }
     probe.remove();
-    const availH = Math.max(140, contentSpace - theadH - tfootH - 46);
-    const capacity = Math.max(5, Math.floor(availH / Math.max(avgH, 16)));
+    /* آخر صفحة تحمل صف الإجماليات، فنحفظ له صفاً واحداً */
+    if (meta.totalsRow) capacity = Math.max(5, capacity - 1);
+    capacity = Math.max(5, capacity);
     const total = (model.rows || []).length;
     const chunks = [];
     if (total === 0) chunks.push([]);
