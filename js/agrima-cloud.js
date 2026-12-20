@@ -541,22 +541,33 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
   /* تقدّم المزامنة الحقيقي: كم صفًّا وصل الخادم فعلًا، وكم ما زال في الانتظار.
      يُستخدم في شريط التقدم داخل قسم البيانات. */
   async function syncProgress() {
-    const stores = ['transactions', 'products'];
+    /* الشريط يعني: نسبة ما أستطيع حسابه من الصفوف وقد وصل الخادم.
+       لا يُحتسب جدول تعذّر عدّه، ويُذكر باسمه بدل أن يُخفى. */
+    const stores = ['transactions', 'products', 'rolls', 'reels'];
     let server = 0, device = 0;
+    const counted = [], excluded = [];
     for (const store of stores) {
-      if (!canRead(store)) continue;
+      if (!canRead(store)) { excluded.push(store); continue; }
+      let n = null;
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : null;
       try {
         const res = await fetch(CFG.url + '/rest/v1/' + tableFor(store) + '?select=sid&deleted=is.false&limit=1', {
-          headers: { apikey: CFG.key, Authorization: 'Bearer ' + (await accessToken()), Prefer: 'count=exact', Range: '0-0' }
+          headers: { apikey: CFG.key, Authorization: 'Bearer ' + (await accessToken()), Prefer: 'count=exact', Range: '0-0' },
+          signal: ctl ? ctl.signal : undefined
         });
-        const n = Number(String(res.headers.get('content-range') || '').split('/')[1]);
-        if (Number.isFinite(n)) server += n;
-      } catch (e) { /* فشل العدّ ليس كذبًا: يُترك خارج الحساب */ }
+        const v = Number(String(res.headers.get('content-range') || '').split('/')[1]);
+        if (Number.isFinite(v)) n = v;
+      } catch (e) { n = null; }
+      if (timer) clearTimeout(timer);
+      if (n == null) { excluded.push(store); continue; }
+      counted.push(store);
+      server += n;
       try { device += await global.DB.count(store); } catch (e) { /* ignore */ }
     }
     let queued = 0;
     try { queued = await global.DB.outboxCount(); } catch (e) { queued = 0; }
-    return { device, server, queued, syncing: !!state.syncing, lastSync: state.lastSync, error: state.error };
+    return { device, server, queued, counted, excluded, syncing: !!state.syncing, lastSync: state.lastSync, error: state.error };
   }
 
   async function pullStore(store) {
