@@ -1817,6 +1817,7 @@ body.modal-open { overflow: hidden; }
 .imp-sheets { margin: 0 0 .8rem; }
 .imp-sheets td { vertical-align: top; }
 .sheet-sample { background: var(--surface-2, #f7f9f8); padding: .5rem .7rem !important; }
-.sheet-row { display: flex; gap: .5rem; font-size: .76rem; color: var(--text-2); padding: .12rem 0; }
-.sheet-row span { min-width: 74px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); gap: 0; font-size: .74rem; color: var(--text-2); border-bottom: 1px solid var(--line); }
+.sheet-row span { padding: .22rem .45rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-inline-start: 1px solid var(--line); }
+.sheet-row span:first-child { border-inline-start: 0; }
 .sheet-row:first-child { font-weight: 700; color: var(--text); border-bottom: 1px solid var(--line); padding-bottom: .25rem; margin-bottom: .2rem; }
