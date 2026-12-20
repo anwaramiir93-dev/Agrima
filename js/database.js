@@ -45,7 +45,7 @@
                     notes, lines[{lineId, quality, gsm, size, qty, reelIds,
                     weight}], status 'active'|'cancelled', cancelledAt,
                     cancelReason, createdAt, updatedAt }
-   Procurement changes are audited in the existing `audit` store with
+   Procurement changes are audited in the existing \`audit\` store with
    entity 'supplier' | 'purchase' | 'receive' | 'return'.
    Stores added in v4 (cloud sync — strictly additive; the v3→v4 upgrade
      only CREATES the two stores below and never reads, rewrites or deletes
@@ -67,7 +67,7 @@
      The upgrade handler below ONLY creates object stores & indexes —
      existing stores, keys and records are never read, rewritten or deleted,
      so upgrading a live user database is purely additive (safe migration). */
-  const DB_VERSION = 7;
+  const DB_VERSION = 8;
 
   let _db = null;
   let _openPromise = null;
@@ -190,6 +190,12 @@
         if (!db.objectStoreNames.contains('stockview')) {
           db.createObjectStore('stockview', { keyPath: 'key' });
         }
+        /* ---- v8 store (sync outbox): one row per pending local change ---- */
+        if (!db.objectStoreNames.contains('outbox')) {
+          const ob = db.createObjectStore('outbox', { keyPath: 'id' });
+          ob.createIndex('at', 'at', { unique: false });
+          ob.createIndex('store', 'store', { unique: false });
+        }
         /* v7: repair guard — ensure the quality store exists even if a prior v6 upgrade was partial. */
         /* v6: independent quality issue register; does not modify stock data. */
         if (!db.objectStoreNames.contains('qualityissues')) {
@@ -199,7 +205,8 @@
           q.createIndex('createdAt', 'createdAt', { unique: false });
         }
         /* v5 sync indexes: additive only. Existing rows and object stores remain untouched. */
-        ['products', 'transactions', 'rolls', 'reels', 'permits', 'customers', 'audit'].forEach((name) => {
+        ['products', 'transactions', 'rolls', 'reels', 'permits', 'customers', 'audit',
+         'suppliers', 'purchases', 'receives', 'supreturns', 'qualityissues', 'importlog', 'settings'].forEach((name) => {
           if (!db.objectStoreNames.contains(name)) return;
           const s = e.target.transaction.objectStore(name);
           if (!s.indexNames.contains('sid')) s.createIndex('sid', 'sid', { unique: false });
@@ -257,16 +264,65 @@
   }
 
   /* ---------- generic helpers ---------- */
-  const SYNCABLE_STORES = new Set(['products', 'transactions', 'rolls', 'reels', 'permits', 'customers']);
+  const SYNCABLE_STORES = new Set([
+    'products', 'transactions', 'rolls', 'reels', 'permits', 'customers',
+    'suppliers', 'purchases', 'receives', 'supreturns', 'qualityissues',
+    'audit', 'settings', 'importlog'
+  ]);
   function stampSyncRecord(store, value, preserveSynced) {
     if (!SYNCABLE_STORES.has(store) || !value || typeof value !== 'object') return value;
     const row = Object.assign({}, value);
     const now = new Date().toISOString();
+    if (!row.sid) row.sid = newSid();
     if (!row.createdAt && !row.at) row.createdAt = now;
     if (!preserveSynced) row.updatedAt = now;
     else if (!row.updatedAt) row.updatedAt = row.createdAt || row.at || now;
     return row;
   }
+  function newSid() {
+    try { return crypto.randomUUID(); }
+    catch (e) { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  }
+
+  function notifyWrite() {
+    try { global.dispatchEvent(new CustomEvent('agrima-db-write')); } catch (e) { /* no window (tests) */ }
+  }
+
+  /* queue one outbox row inside an ALREADY OPEN transaction that includes
+     the 'outbox' store, so the change and its queue entry land together. */
+  function queueOutbox(t, store, op, sid, payload) {
+    if (!sid) return;
+    try {
+      t.objectStore('outbox').put({
+        id: store + '|' + sid, store: store, sid: sid, op: op,
+        at: new Date().toISOString(),
+        payload: op === 'delete' ? null : payload
+      });
+    } catch (e) { /* outbox missing: sync off, the app keeps working */ }
+  }
+
+  /* single-record write that also queues the change for the cloud */
+  function writeOne(store, value, method) {
+    if (!SYNCABLE_STORES.has(store) || !value || typeof value !== 'object') {
+      return tx(store, 'readwrite', (st) => st[method](value));
+    }
+    return open().then((db) => new Promise((resolve, reject) => {
+      let t;
+      try { t = db.transaction([store, 'outbox'], 'readwrite'); }
+      catch (e) { return tx(store, 'readwrite', (st) => st[method](value)).then(resolve, reject); }
+      const st = t.objectStore(store);
+      const req = st[method](value);
+      let key;
+      req.onsuccess = () => {
+        key = req.result;
+        queueOutbox(t, store, 'upsert', value.sid, value);
+      };
+      t.oncomplete = () => { notifyWrite(); resolve(key); };
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error || new Error('write aborted'));
+    }));
+  }
+
   const DB = {
     open,
     getAll: (store) => tx(store, 'readonly', (st) => st.getAll()),
@@ -290,10 +346,10 @@
     },
     get: (store, key) => tx(store, 'readonly', (st) => st.get(key)),
     count: (store) => tx(store, 'readonly', (st) => st.count()),
-    put: (store, val) => tx(store, 'readwrite', (st) => st.put(stampSyncRecord(store, val, false))),
-    add: (store, val) => tx(store, 'readwrite', (st) => st.add(stampSyncRecord(store, val, false))),
+    put: (store, val) => writeOne(store, stampSyncRecord(store, val, false), 'put'),
+    add: (store, val) => writeOne(store, stampSyncRecord(store, val, false), 'add'),
     del(store, key) {
-      if (['products', 'transactions', 'rolls', 'reels', 'permits', 'customers'].includes(store)) {
+      if (SYNCABLE_STORES.has(store)) {
         return DB.atomic([store], (t) => { t.objectStore(store).delete(key); return true; });
       }
       return tx(store, 'readwrite', (st) => st.delete(key));
@@ -310,14 +366,17 @@
       }));
     },
     clear(store) {
-      if (['products', 'transactions', 'rolls', 'reels', 'permits', 'customers'].includes(store)) {
+      if (SYNCABLE_STORES.has(store)) {
         return DB.atomic([store], (t) => {
           const st = t.objectStore(store);
           const req = st.getAll();
           req.onsuccess = () => {
             const tomb = t.objectStore('tombstones');
             (req.result || []).forEach((row) => {
-              if (row.sid) tomb.put({ id: store + '|' + row.sid, store, sid: row.sid, at: new Date().toISOString() });
+              if (row.sid) {
+                tomb.put({ id: store + '|' + row.sid, store, sid: row.sid, at: new Date().toISOString() });
+                queueOutbox(t, store, 'delete', row.sid, null);
+              }
             });
             st.clear();
           };
@@ -330,17 +389,23 @@
     /* Atomic bulk import: runs inside ONE IndexedDB transaction so a failure
        rolls everything back (no partial imports). */
     bulkPut(store, items) {
+      const syncable = SYNCABLE_STORES.has(store);
+      const scope = syncable ? [store, 'outbox'] : store;
       return open().then((db) => new Promise((resolve, reject) => {
-        const t = db.transaction(store, 'readwrite');
+        const t = db.transaction(scope, 'readwrite');
         const st = t.objectStore(store);
-        items.forEach((it) => st.put(stampSyncRecord(store, it, !!(it && it.syncedAt))));
+        items.forEach((it) => {
+          const row = stampSyncRecord(store, it, !!(it && it.syncedAt));
+          st.put(row);
+          if (syncable) queueOutbox(t, store, 'upsert', row && row.sid, row);
+        });
         t.oncomplete = () => resolve(items.length);
         t.onerror = () => reject(t.error);
         t.onabort = () => reject(t.error);
       }));
     },
 
-    /* Atomic cross-store work unit: `workFn` runs inside ONE readwrite
+    /* Atomic cross-store work unit: \`workFn\` runs inside ONE readwrite
        transaction over several stores and queues its own requests (add/put/
        getAll...). Resolves with workFn's return value on complete; any
        abort/error rejects with the queued failure, so document saving +
@@ -351,8 +416,9 @@
         const requested = Array.isArray(storeNames) ? storeNames.slice() : [storeNames];
         const syncable = SYNCABLE_STORES;
         const trackDeletes = requested.some((name) => syncable.has(name));
-        const scope = trackDeletes && requested.indexOf('tombstones') < 0
-          ? requested.concat('tombstones') : requested;
+        let scope = trackDeletes && requested.indexOf('tombstones') < 0
+          ? requested.concat('tombstones') : requested.slice();
+        if (trackDeletes && scope.indexOf('outbox') < 0) scope = scope.concat('outbox');
         try {
           t = db.transaction(scope, 'readwrite');
         } catch (err) { reject(err); return; }
@@ -369,6 +435,7 @@
                 get(st, method) {
                   if (method === 'add' || method === 'put') return (value, ...args) => {
                     const prepared = stampSyncRecord(name, value, false);
+                    queueOutbox(t, name, 'upsert', prepared && prepared.sid, prepared);
                     return st[method](prepared, ...args);
                   };
                   if (method === 'delete') return (key) => {
@@ -380,6 +447,7 @@
                           id: name + '|' + row.sid, store: name, sid: row.sid,
                           at: new Date().toISOString(),
                         });
+                        queueOutbox(t, name, 'delete', row.sid, null);
                       }
                     };
                     return st.delete(key);
@@ -402,6 +470,147 @@
         t.oncomplete = () => resolve(result);
         t.onerror = () => reject(fail || t.error);
         t.onabort = () => reject(fail || t.error || new Error('transaction aborted'));
+      }));
+    },
+
+    /* ---------- cloud sync plumbing (used by cloud.js) ---------- */
+    outboxList(limit) {
+      return open().then((db) => new Promise((resolve, reject) => {
+        const t = db.transaction('outbox', 'readonly');
+        const req = t.objectStore('outbox').index('at').getAll(null, limit || 100);
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      }));
+    },
+    outboxCount() {
+      return open().then((db) => new Promise((resolve, reject) => {
+        const t = db.transaction('outbox', 'readonly');
+        const req = t.objectStore('outbox').count();
+        req.onsuccess = () => resolve(req.result || 0);
+        req.onerror = () => reject(req.error);
+      }));
+    },
+    outboxRemove(ids) {
+      if (!ids || !ids.length) return Promise.resolve(0);
+      return open().then((db) => new Promise((resolve, reject) => {
+        const t = db.transaction('outbox', 'readwrite');
+        const st = t.objectStore('outbox');
+        ids.forEach((id) => st.delete(id));
+        t.oncomplete = () => resolve(ids.length);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error);
+      }));
+    },
+    getBySid(store, sid) {
+      return open().then((db) => new Promise((resolve, reject) => {
+        const t = db.transaction(store, 'readonly');
+        let req;
+        try { req = t.objectStore(store).index('sid').get(sid); }
+        catch (e) { resolve(null); return; }
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      }));
+    },
+    /* silent write of rows that came from the cloud: no outbox entry, no
+       re-stamped updatedAt, no tombstone.
+
+       Two things matter for correctness here:
+       1. identity is the record's sid, not its local key. A row that already
+          exists locally under the same sid is updated IN PLACE, keeping the
+          local key, so references on this device keep pointing at it.
+       2. local keys of auto-increment stores (products, transactions,
+          customers, rolls, audit, qualityissues) are per-device numbers. When
+          an incoming record's number is already taken here by a different
+          record, the number is dropped and the store assigns a fresh one, so
+          a remote record can never overwrite an unrelated local one.
+       3. one rejected record (for example a unique index on this device)
+          must not throw away the rest of the batch. */
+    applyRemote(store, items) {
+      if (!items || !items.length) return Promise.resolve(0);
+      if (store === 'settings') {
+        return open().then((db) => new Promise((resolve, reject) => {
+          const t = db.transaction('settings', 'readwrite');
+          const st = t.objectStore('settings');
+          let applied = 0;
+          items.forEach((item) => {
+            if (item.key == null) return;
+            if (item.deleted) { st.delete(String(item.key)); applied++; return; }
+            const rec = item.record || {};
+            st.put({ key: String(item.key), value: rec.value, updatedAt: item.updated_at || rec.updatedAt });
+            applied++;
+          });
+          t.oncomplete = () => resolve(applied);
+          t.onerror = () => reject(t.error);
+          t.onabort = () => reject(t.error || new Error('applyRemote aborted'));
+        }));
+      }
+      return open().then((db) => new Promise((resolve, reject) => {
+        /* phase 1: read what this device already holds, outside any write tx */
+        const readTx = db.transaction(store, 'readonly');
+        const readReq = readTx.objectStore(store).getAll();
+        readReq.onerror = () => reject(readReq.error);
+        readReq.onsuccess = () => {
+          const keyPath = readTx.objectStore(store).keyPath;
+          const existing = readReq.result || [];
+          const bySid = new Map();
+          const idsInUse = new Map();
+          existing.forEach((row) => {
+            if (row && row.sid) bySid.set(row.sid, row);
+            if (row && row[keyPath] !== undefined) idsInUse.set(row[keyPath], row.sid || null);
+          });
+
+          /* phase 2: decide the writes in plain JS */
+          const writes = [];
+          items.forEach((item) => {
+            if (item.deleted) {
+              const row = item.sid ? bySid.get(item.sid) : null;
+              if (row) writes.push({ del: row[keyPath] });
+              return;
+            }
+            if (!item.record) return;
+            const rec = Object.assign({}, item.record);
+            const already = item.sid ? bySid.get(item.sid) : null;
+            if (already) {
+              rec[keyPath] = already[keyPath];          /* update in place */
+            } else if (rec[keyPath] !== undefined && idsInUse.has(rec[keyPath])) {
+              delete rec[keyPath];                      /* that number is taken: assign a fresh one */
+            }
+            writes.push({ rec: rec, sid: item.sid });
+            if (rec[keyPath] !== undefined) idsInUse.set(rec[keyPath], item.sid || null);
+          });
+          if (!writes.length) { resolve(0); return; }
+
+          /* phase 3: apply them in one transaction */
+          const t = db.transaction(store, 'readwrite');
+          const st = t.objectStore(store);
+          let applied = 0;
+          writes.forEach((w) => {
+            let req;
+            if (w.del !== undefined) req = st.delete(w.del);
+            else req = st.put(w.rec);
+            req.onsuccess = () => { applied++; };
+            req.onerror = (e) => {
+              /* keep the transaction alive: skip this record, keep the batch */
+              try { e.preventDefault(); e.stopPropagation(); } catch (e2) { /* ignore */ }
+            };
+          });
+          t.oncomplete = () => resolve(applied);
+          t.onerror = () => reject(t.error);
+          t.onabort = () => reject(t.error || new Error('applyRemote aborted'));
+        };
+      }));
+    },
+    deleteLocalBySid(store, sid) {
+      return open().then((db) => new Promise((resolve, reject) => {
+        const t = db.transaction(store, 'readwrite');
+        const st = t.objectStore(store);
+        const req = st.index('sid').get(sid);
+        req.onsuccess = () => {
+          if (req.result) st.delete(req.result[st.keyPath]);
+        };
+        t.oncomplete = () => resolve(true);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error || new Error('deleteLocalBySid aborted'));
       }));
     },
 
@@ -435,6 +644,7 @@
         DB.clear('suppliers'), DB.clear('purchases'),
         DB.clear('receives'), DB.clear('supreturns'),
         DB.clear('tombstones'), DB.clear('stockview'), DB.clear('qualityissues'),
+        DB.clear('outbox'),
       ]).then(() => Promise.all([
         DB.setSetting('lastImport', null),
         DB.setSetting('docSeqTax', null),
