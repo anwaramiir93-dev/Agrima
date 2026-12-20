@@ -367,24 +367,9 @@
         t.onabort = () => reject(t.error || new Error('IndexedDB delete aborted'));
       }));
     },
+    /* تفريغ محلي فقط: لا يمسح صفوفًا على الخادم ولا يدخل قائمة الرفع.
+       تفريغ الجهاز كان يتحول إلى حذف حقيقي لبيانات المستخدم على الخادم. */
     clear(store) {
-      if (SYNCABLE_STORES.has(store)) {
-        return DB.atomic([store], (t) => {
-          const st = t.objectStore(store);
-          const req = st.getAll();
-          req.onsuccess = () => {
-            const tomb = t.objectStore('tombstones');
-            (req.result || []).forEach((row) => {
-              if (row.sid) {
-                tomb.put({ id: store + '|' + row.sid, store, sid: row.sid, at: new Date().toISOString() });
-                queueOutbox(t, store, 'delete', row.sid, null);
-              }
-            });
-            st.clear();
-          };
-          return true;
-        });
-      }
       return tx(store, 'readwrite', (st) => st.clear());
     },
 
