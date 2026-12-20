@@ -505,6 +505,58 @@
   }
 
   /* =========================== EXPORTS =========================== */
+  /* نسخة كاملة بصيغة إكسل: تُقرأ بالعين وتُحفظ، وليست صيغة الاستعادة.
+     الاستعادة تبقى على ملف JSON. أول ورقة تشرح الملف نفسه. */
+  async function exportFullWorkbook() {
+    const DB = global.DB;
+    const [products, transactions, rolls, reels, permits, customers, suppliers, purchases, receives, supreturns, audit] = await Promise.all([
+      DB.getAll('products'), DB.getAll('transactions'), DB.getAll('rolls'), DB.getAll('reels'),
+      DB.getAll('permits'), DB.getAll('customers'), DB.getAll('suppliers'), DB.getAll('purchases'),
+      DB.getAll('receives'), DB.getAll('supreturns'), DB.getAll('audit'),
+    ]);
+    const sheets = [];
+    const add = (name, aoa) => sheets.push([name, aoa]);
+    add('الحركات', [TX_EXPORT_HEADERS].concat(transactions.map(txToExportRow)));
+    add('الأصناف', [['الصنف', 'الجرام', 'المقاس', 'المصدر']].concat(
+      products.map((p) => [p.quality || '', p.gsm == null ? '' : p.gsm, p.size == null ? '' : p.size, p.source || ''])));
+    add('الرولات والبكر', [['رقم الرول', 'رقم البكرة', 'الصنف', 'الجرام', 'المقاس', 'الوزن (كجم)', 'الحالة', 'تاريخ الإنتاج']].concat(
+      reels.map((r) => [r.rollNo == null ? '' : r.rollNo, r.reelNo == null ? '' : r.reelNo, r.quality || '',
+        r.gram == null ? '' : r.gram, r.size == null ? '' : r.size, r.weight == null ? '' : r.weight, r.status || '', r.date || ''])));
+    add('أذون الصرف', [['رقم الإذن', 'التصنيف', 'العميل', 'التاريخ', 'الحالة', 'عدد البنود']].concat(
+      permits.map((p) => [p.permitNo || '', p.cls || '', p.customer || '', p.date || '', p.status || '', (p.lines || []).length])));
+    add('العملاء', [['الاسم', 'ملاحظات']].concat(customers.map((c) => [c.name || '', c.notes || ''])));
+    add('الموردون', [['الكود', 'الاسم', 'الهاتف', 'العنوان', 'جهة الاتصال']].concat(
+      suppliers.map((x) => [x.code || '', x.name || '', x.phone || '', x.address || '', x.contact || ''])));
+    add('المشتريات', [['الرقم', 'المورد', 'رقم الفاتورة', 'تاريخ الفاتورة', 'الإجمالي', 'المدفوع', 'الحالة']].concat(
+      purchases.map((x) => [x.seq == null ? '' : 'P-' + x.seq, x.supplierName || '', x.supplierInvoiceNo || '', x.invoiceDate || '',
+        x.finalTotal == null ? '' : x.finalTotal, x.paid == null ? '' : x.paid, x.status || ''])));
+    add('الاستلام', [['رقم الشراء', 'رقم الرول', 'البكرة', 'الصنف', 'الجرام', 'المقاس', 'الكمية', 'الوزن', 'التاريخ']].concat(
+      receives.map((x) => [x.purchaseSeq == null ? '' : x.purchaseSeq, x.rollNo == null ? '' : x.rollNo, x.reelNo == null ? '' : x.reelNo,
+        x.quality || '', x.gsm == null ? '' : x.gsm, x.size == null ? '' : x.size, x.qty == null ? '' : x.qty, x.weight == null ? '' : x.weight, x.date || ''])));
+    add('مرتجعات الموردين', [['الرقم', 'المورد', 'التاريخ', 'السبب']].concat(
+      supreturns.map((x) => [x.seq == null ? '' : 'RT-' + x.seq, x.supplierName || '', x.date || '', x.reason || ''])));
+    add('سجل العمليات', [['التاريخ', 'العملية', 'الكيان', 'التفاصيل']].concat(
+      audit.map((a) => [a.at || '', a.action || '', a.entity || '', a.details || ''])));
+
+    const wb = newWb();
+    const takenAt = new Date();
+    const contents = [
+      ['ملف بيانات AMIRIX', ''],
+      ['تاريخ الإنشاء', takenAt.toLocaleString('ar-EG')],
+      ['', ''],
+      ['الورقة', 'عدد الصفوف'],
+    ].concat(sheets.map(([name, aoa]) => [name, Math.max(0, aoa.length - 1)]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(contents), 'محتويات الملف');
+    for (const [name, aoa] of sheets) {
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = (aoa[0] || []).map(() => ({ wch: 18 }));
+      XLSX.utils.book_append_sheet(wb, ws, name);
+    }
+    const pad = (n) => String(n).padStart(2, '0');
+    XLSX.writeFile(wb, `agrima-data_${takenAt.getFullYear()}${pad(takenAt.getMonth() + 1)}${pad(takenAt.getDate())}_${pad(takenAt.getHours())}${pad(takenAt.getMinutes())}.xlsx`, WRITE_OPTS);
+    return { sheets: sheets.map(([n, a]) => [n, Math.max(0, a.length - 1)]), at: takenAt.toISOString() };
+  }
+
 
   const TX_EXPORT_HEADERS = ['التاريخ', 'الوزن', 'رقم اذن الصرف', 'اسم الصنف', 'اسم العميل',
     'الجرام', 'المقاس', 'اضافه', 'صرف', 'تصفيه', 'ملاحظات'];
@@ -604,7 +656,7 @@
     SYNONYMS_TX, SYNONYMS_PROD, norm, findSheet, mapColumns, findHeaderRow,
     excelDateToStr, parseWorkbook, parseWarehouseWorkbook, classifyImport, commitImport,
     fileFingerprint, checkFileImported, logFileImport, buildTxSheet,
-    exportInventory, exportInventoryBuckets, exportTransactions, exportReportAOA, TX_EXPORT_HEADERS,
+    exportInventory, exportInventoryBuckets, exportTransactions, exportReportAOA, exportFullWorkbook, TX_EXPORT_HEADERS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.EXCEL;
 })(typeof window !== 'undefined' ? window : globalThis);
