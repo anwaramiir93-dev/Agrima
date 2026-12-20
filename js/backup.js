@@ -341,47 +341,97 @@
   function renderSettings(host) {
     host.innerHTML = `
       <div class="page-head"><h2>${esc(t('settings'))}</h2></div>
-      <div class="grid-2">
-        <div class="card">
-          <h3>🏢 ${lang() ? 'بيانات الشركة (تظهر في التقارير)' : 'Company name (used in reports)'}</h3>
-          <label class="field"><span>${lang() ? 'اسم الشركة' : 'Company name'}</span>
-            <input id="set-company" type="text" value="${esc(App.state.settings.companyName)}" placeholder="${lang() ? 'افتراضي: اجريماسترز للاستثمار والتنمية الزراعية' : 'Default: اجريماسترز للاستثمار والتنمية الزراعية'}"></label>
-          <p class="muted small">${lang() ? 'إن تُرك فارغًا تُستخدم الهوية الرسمية «اجريماسترز للاستثمار والتنمية الزراعية» في رؤوس كل التقارير المطبوعة.' : 'When empty, the official name اجريماسترز للاستثمار والتنمية الزراعية is used in printed report headers.'}</p>
-          <button class="btn btn-primary" id="set-save-co">${t('save')}</button>
+
+      <h3 class="data-h">١. ${lang() ? 'الشركة وترقيم المستندات' : 'Company and document numbering'}</h3>
+      <div class="card set-card">
+        <div class="set-row">
+          <div class="set-label">
+            <strong>${lang() ? 'اسم الشركة' : 'Company name'}</strong>
+            <span class="muted small">${lang() ? 'يظهر في رؤوس كل التقارير المطبوعة. إن تُرك فارغًا تُستخدم الهوية الرسمية «اجريماسترز للاستثمار والتنمية الزراعية».' : 'Shown in every printed report header. Left empty, the official company name is used.'}</span>
+          </div>
+          <div class="set-control">
+            <input id="set-company" type="text" value="${esc(App.state.settings.companyName)}" placeholder="${lang() ? 'اجريماسترز للاستثمار والتنمية الزراعية' : 'Company name'}">
+            <button class="btn btn-primary" id="set-save-co">${t('save')}</button>
+          </div>
         </div>
-        <div class="card">
-          <h3>🌐 ${lang() ? 'اللغة' : 'Language'}</h3>
-          <label class="field"><span>${lang() ? 'لغة الواجهة' : 'UI language'}</span>
+        <div class="set-row">
+          <div class="set-label">
+            <strong>${lang() ? 'الرقم القادم لأذون الصرف' : 'Next issue-document number'}</strong>
+            <span class="muted small">${lang() ? 'تسلسلان مستقلان: ضريبي وغير ضريبي. تغيير الرقم هنا لا يعدّل أي إذن محفوظ، والتكرار داخل التصنيف يُرفض عند الحفظ.' : 'Two independent sequences, tax and non-tax. Changing a number never edits saved documents; duplicates within a classification are rejected on save.'}</span>
+          </div>
+          <div class="set-control">
+            <label class="set-mini"><span>${lang() ? 'ضريبي' : 'Tax'}</span><input id="set-seq-tax" type="number" min="1" step="1"></label>
+            <label class="set-mini"><span>${lang() ? 'غير ضريبي' : 'Non-tax'}</span><input id="set-seq-nontax" type="number" min="1" step="1"></label>
+            <button class="btn btn-primary" id="set-save-seq">${lang() ? 'حفظ الترقيم' : 'Save numbering'}</button>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="data-h">٢. ${lang() ? 'الوحدات والافتراضات' : 'Units and defaults'}</h3>
+      <div class="card set-card">
+        <div class="set-row">
+          <div class="set-label">
+            <strong>${lang() ? 'معامل الوزن' : 'Weight factor'}</strong>
+            <span class="muted small">${lang() ? 'الوزن = المقاس × الرصيد × المعامل. القيمة الأصلية في ملف الإكسل 7.5 — لا تغيّرها إلا إذا تغيّرت طريقة الحساب.' : 'Weight = size × balance × factor. Original Excel value 7.5 — change it only if the calculation itself changed.'}</span>
+          </div>
+          <div class="set-control">
+            <input id="set-wf" type="number" step="0.1" min="0" value="${App.state.settings.weightFactor}">
+            <button class="btn btn-primary" id="set-save-wf">${t('save')}</button>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="data-h">٣. ${lang() ? 'المظهر واللغة' : 'Appearance and language'}</h3>
+      <div class="card set-card">
+        <div class="set-row">
+          <div class="set-label">
+            <strong>${lang() ? 'لغة الواجهة' : 'Interface language'}</strong>
+            <span class="muted small">${lang() ? 'الأرقام تُعرض دائمًا بالأرقام الغربية في اللغتين، لضمان دقة القيود.' : 'Numbers always use western digits in both languages.'}</span>
+          </div>
+          <div class="set-control">
             <select id="set-lang">
               <option value="ar" ${UI.getLang() === 'ar' ? 'selected' : ''}>العربية (RTL)</option>
               <option value="en" ${UI.getLang() === 'en' ? 'selected' : ''}>English (LTR)</option>
-            </select></label>
-          <p class="muted small">${lang() ? 'الأرقام تُعرض بالأرقام الغربية لضمان دقة القيود.' : 'Numbers use western digits for accuracy.'}</p>
-        </div>
-        <div class="card">
-          <h3>⚖️ ${lang() ? 'معامل الوزن' : 'Weight factor'}</h3>
-          <p class="muted small">${lang() ? 'الوزن = المقاس × الرصيد × المعامل. القيمة الأصلية من ملف الإكسل هي 7.5 — لا تغيّرها إلا إذا تغيّرت طريقة الحساب.' : 'Weight = size × balance × factor. Original Excel value: 7.5.'}</p>
-          <label class="field"><span>${lang() ? 'المعامل' : 'Factor'}</span>
-            <input id="set-wf" type="number" step="0.1" min="0" value="${App.state.settings.weightFactor}"></label>
-          <button class="btn btn-primary" id="set-save-wf">${t('save')}</button>
-        </div>
-        <div class="card">
-          <h3>🔢 ${lang() ? 'ترقيم أذون الصرف' : 'Issue document numbering'}</h3>
-          <p class="muted small">${lang()
-            ? 'تسلسلان مستقلان تمامًا: الرقم المقترح لكل تصنيف = القيمة المحفوظة هنا (تُبدأ تلقائيًا من أكبر رقم تاريخي + 1). تغييرها لا يعدّل أي إذن محفوظ، والتكرار داخل نفس التصنيف يُرفض عند الحفظ.'
-            : 'Two fully independent sequences: the suggested number per classification = the stored value (initialized from the largest historical number + 1). Changing it never modifies saved documents; duplicates within one classification are rejected on save.'}</p>
-          <div class="form-grid">
-            <label class="field"><span>${lang() ? 'الرقم القادم — ضريبي' : 'Next number — tax'}</span>
-              <input id="set-seq-tax" type="number" min="1" step="1"></label>
-            <label class="field"><span>${lang() ? 'الرقم القادم — غير ضريبي' : 'Next number — non-tax'}</span>
-              <input id="set-seq-nontax" type="number" min="1" step="1"></label>
+            </select>
           </div>
-          <button class="btn btn-primary" id="set-save-seq">${t('save')}</button>
         </div>
-        <div class="card danger-zone">
-          <h3>⚠️ ${lang() ? 'منطقة الخطر' : 'Danger zone'}</h3>
-          <p class="muted small">${lang() ? 'حذف كل البيانات نهائيًا. لا يتم أبدًا حذف البيانات تلقائيًا — هذا الزر يدوي فقط ويتطلب كتابة كلمة التأكيد.' : 'Delete all data permanently. Requires typing a confirmation word.'}</p>
-          <button class="btn btn-danger" id="set-wipe">🗑 ${lang() ? 'حذف كل البيانات' : 'Delete all data'}</button>
+        <div class="set-row">
+          <div class="set-label">
+            <strong>${lang() ? 'الوضع الليلي' : 'Dark mode'}</strong>
+            <span class="muted small">${lang() ? 'نفس المفتاح الموجود في الشريط العلوي — من هنا أو من هناك، الحالة واحدة.' : 'The same switch as the top bar: either one changes the same setting.'}</span>
+          </div>
+          <div class="set-control">
+            <button class="btn btn-ghost" id="set-theme">${document.documentElement.dataset.theme === 'dark' ? (lang() ? 'الوضع النهاري' : 'Light mode') : (lang() ? 'الوضع الليلي' : 'Dark mode')}</button>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="data-h">٤. ${lang() ? 'الحساب وكلمة المرور' : 'Account and password'}</h3>
+      <div class="card set-card">
+        <div class="set-row">
+          <div class="set-label">
+            <strong>${lang() ? 'الحساب الحالي' : 'Signed-in account'}</strong>
+            <span class="muted small">${lang() ? 'اسم المستخدم الذي سجّلت به الدخول ودوره في النظام.' : 'The username you signed in with and its role.'}</span>
+          </div>
+          <div class="set-control"><span class="set-static" id="set-account">—</span></div>
+        </div>
+        <div class="set-row">
+          <div class="set-label">
+            <strong>${lang() ? 'كلمة المرور' : 'Password'}</strong>
+            <span class="muted small">${lang() ? 'تُكتب من إدارة المستخدمين، ولا تعرضها أي شاشة. كلمة مرورك لا تمر عبر هذه الشاشة.' : 'Written from user management; no screen shows a password.'}</span>
+          </div>
+          <div class="set-control"><a class="btn btn-ghost" href="#users">${lang() ? 'إدارة المستخدمين' : 'User management'}</a></div>
+        </div>
+      </div>
+
+      <h3 class="data-h danger-h">٥. ${lang() ? 'حذف البيانات نهائيًا' : 'Permanent deletion'}</h3>
+      <div class="card set-card danger-zone">
+        <div class="set-row">
+          <div class="set-label">
+            <strong>${lang() ? 'حذف كل البيانات' : 'Delete all data'}</strong>
+            <span class="muted small">${lang() ? 'لا يُحذف أي شيء تلقائيًا. هذا الزر يدوي ويتطلب كتابة كلمة التأكيد. نزّل نسخة احتياطية أولًا.' : 'Nothing is deleted automatically. Manual only, and it asks you to type a confirmation word. Download a backup first.'}</span>
+          </div>
+          <div class="set-control"><button class="btn btn-danger" id="set-wipe">${lang() ? 'حذف كل البيانات' : 'Delete all data'}</button></div>
         </div>
       </div>`;
 
@@ -464,6 +514,32 @@
         toast(lang() ? 'تم حذف جميع البيانات' : 'all data deleted', 'ok');
         await App.refresh();
       });
+    });
+    /* account label: who is signed in, and which role */
+    (async () => {
+      const out = host.querySelector('#set-account');
+      if (!out) return;
+      try {
+        let name = '', role = '';
+        const c = global.CLOUD;
+        const sess = c && (c.session || (c.getSession && c.getSession()));
+        if (sess) {
+          name = sess.username || String(sess.email || '').split('@')[0] || '';
+          role = sess.role || '';
+        }
+        if (c && c.currentProfile) { const p = c.currentProfile(); if (p) { name = p.username || name; role = p.role || role; } }
+        out.textContent = [name, role === 'admin' ? (lang() ? 'مدير النظام' : 'administrator') : (role || '')].filter(Boolean).join(' · ') || '—';
+      } catch (e) { out.textContent = '—'; }
+    })();
+
+    /* dark mode: the same switch as the top bar, not a second copy of the state */
+    host.querySelector('#set-theme').addEventListener('click', () => {
+      const btn = document.querySelector('.topbar .theme-toggle');
+      if (btn) btn.click();
+      const nowDark = document.documentElement.dataset.theme === 'dark';
+      host.querySelector('#set-theme').textContent = nowDark
+        ? (lang() ? 'الوضع النهاري' : 'Light mode')
+        : (lang() ? 'الوضع الليلي' : 'Dark mode');
     });
   }
 
