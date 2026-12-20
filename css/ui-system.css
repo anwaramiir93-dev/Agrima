@@ -199,3 +199,21 @@ label{ font-size:.8rem; font-weight:700; color:var(--text-2); }
   .topbar .topbar-title{ margin-inline-end:8px; }
   .topbar .topbar-logout{ padding-inline-start:10px; }
 }
+
+/* ===== login page, aligned with the component language ===== */
+.agrima-login{ background:radial-gradient(circle at 12% 10%,rgba(8,126,121,.30),transparent 42%),linear-gradient(155deg,#073C45 0%,#07545A 55%,#087E79 100%); }
+.agrima-login-card{ border-radius:var(--ui-r); box-shadow:0 24px 60px rgba(3,26,28,.35); padding:28px 26px; gap:10px; }
+.agrima-login-brand{ font-size:1.05rem; letter-spacing:.5px; margin-bottom:2px; }
+.agrima-login-mark{ width:30px; height:30px; }
+.agrima-login-card h1{ font-size:1.2rem; margin:6px 0 0; }
+.agrima-login-sub{ font-size:.83rem; line-height:1.75; color:var(--text-2); margin:0 0 6px; }
+.agrima-login-card label{ font-size:.78rem; font-weight:750; color:var(--text-2); margin-top:4px; }
+.agrima-login-card input{ min-height:46px; border-radius:var(--ui-r-sm); font-size:.9rem; }
+.agrima-login-card input:focus{ box-shadow:var(--ui-focus); }
+.agrima-login-submit{ min-height:46px; border-radius:var(--ui-r-sm); font-size:.92rem; font-weight:800; }
+.agrima-login-error:not(:empty){ border-radius:var(--ui-r-sm); }
+.agrima-login-note{ font-size:.7rem; }
+@media (max-width:480px){
+  .agrima-login-card{ padding:22px 20px; border-radius:var(--ui-r-sm); }
+  .agrima-login-card h1{ font-size:1.1rem; }
+}
