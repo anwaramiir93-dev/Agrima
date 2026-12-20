@@ -532,18 +532,27 @@
       const fill = host.querySelector('#ie-sync-fill');
       const st = host.querySelector('#ie-sync-state');
       const cnt = host.querySelector('#ie-sync-counts');
+      const bar = fill.parentNode;
       const total = (p.server || 0) + (p.queued || 0);
-      if (p.syncing || p.queued > 0) {
-        const done = total > 0 ? Math.round(((p.server || 0) / total) * 100) : 100;
-        pct.textContent = done + '%';
+      if (p.queued > 0) {
+        /* صفوف في الانتظار: الشريط يعرض نسبة ما وصل فعلاً */
+        const done = total > 0 ? Math.round(((p.server || 0) / total) * 100) : 0;
+        bar.style.display = '';
         fill.style.width = done + '%';
+        pct.textContent = done + '%';
         st.textContent = lang() ? 'جارٍ الرفع…' : 'uploading…';
         cnt.textContent = lang()
           ? `في الانتظار: ${fmtNum(p.queued)} · وصل إلى الخادم: ${fmtNum(p.server)}`
           : `Queued: ${fmtNum(p.queued)} · Reached the server: ${fmtNum(p.server)}`;
-      } else {
+      } else if (p.syncing) {
+        bar.style.display = 'none';
         pct.textContent = lang() ? 'تم' : 'Done';
-        fill.style.width = '100%';
+        st.textContent = lang() ? 'جارٍ التحقق من الخادم…' : 'checking the server…';
+        cnt.textContent = lang() ? `وصل إلى الخادم: ${fmtNum(p.server)}` : `Reached the server: ${fmtNum(p.server)}`;
+      } else {
+        /* خامل: لا شريط متجمّد عند 100% — وقت آخر مزامنة بدلاً منه */
+        bar.style.display = 'none';
+        pct.textContent = lang() ? 'تم' : 'Done';
         st.textContent = p.lastSync
           ? (lang() ? 'آخر مزامنة: ' + new Date(p.lastSync).toLocaleString('ar-EG') : 'Last sync: ' + new Date(p.lastSync).toLocaleString())
           : (lang() ? 'لا شيء في الانتظار' : 'Nothing waiting');
