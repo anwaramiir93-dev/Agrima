@@ -310,7 +310,7 @@
           const st = d.kind === 'permit' ? (d.status === 'draft' ? (lang() ? 'مسودة' : 'draft') : (lang() ? 'معتمد' : 'approved')) : (lang() ? 'مستورد' : 'imported');
           for (const l of d.lines) {
             rows.push([d.permitNo || '—', fmtDate(d.date), d.customer || '',
-              d.cls ? global.TX.CLS_LABEL[d.cls] : '—',
+              (d.cls && global.TX.CLS_LABEL[d.cls]) || '—',
               st,
               l.family, fmtNum(l.gsm), fmtNum(l.size), fmtNum(l.qty),
               l.weightKg != null ? fmtNum(l.weightKg, 3) : (lang() ? 'تقديري' : 'est.')]);
