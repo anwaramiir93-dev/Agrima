@@ -366,3 +366,17 @@
   body:has(#qi-print-head) #qi-table .qi-actions { display:none !important; }
   body:has(#qi-print-head) #qi-table tfoot { display:table-row-group !important; }
 }
+
+
+/* ===== صفوف أكثف في الورق: الورقة تُملأ بدل أن تُترك نصف فارغة ===== */
+@media print {
+  .rp-table thead th,
+  .rp-table tbody td,
+  .rp-table tfoot td,
+  .data-table thead th,
+  .data-table tbody td {
+    padding: 5px 8px !important;
+    line-height: 1.35 !important;
+  }
+  .rp-table { font-size: 11.5px !important; }
+}
