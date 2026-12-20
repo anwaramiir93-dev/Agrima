@@ -315,7 +315,9 @@
       let key;
       req.onsuccess = () => {
         key = req.result;
-        queueOutbox(t, store, 'upsert', value.sid, value);
+        /* مؤشرات السحب خاصة بالجهاز: لا تدخل قائمة الرفع أبدًا */
+        const deviceOnly = store === 'settings' && String(value.key || '').indexOf('syncCursor:') === 0;
+        if (!deviceOnly) queueOutbox(t, store, 'upsert', value.sid, value);
       };
       t.oncomplete = () => { notifyWrite(); resolve(key); };
       t.onerror = () => reject(t.error);
