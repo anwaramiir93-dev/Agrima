@@ -554,38 +554,58 @@
       headers: model.headers,
       totalsRow: model.totalsRow || null,
     };
-    const SAMPLE = 50;
-    const probe = buildReportPage(meta, (model.rows || []).slice(0, SAMPLE), 1, 1);
-    probe.classList.add('probe');
-    probe.style.cssText = 'position:fixed; visibility:hidden; left:-9999px; top:0;';
-    document.body.appendChild(probe);
-    /* الصفحة تُملأ بالقياس الفعلي: نضيف صفوفاً حتى يفيض المحتوى، فيكون
-       عدد الصفوف هو ما يطبع فعلاً — لا تقدير بمتوسط ارتفاع الصف (كان يترك
-       ربع الصفحة فارغاً ويضيف صفحات بلا داعٍ). */
-    const contentEl = probe.querySelector('.rp-content');
-    const tbodyEl = probe.querySelector('tbody');
-    const firstRow = tbodyEl.querySelector('tr');
-    const rowHTML = firstRow
-      ? firstRow.outerHTML
-      : `<tr>${meta.headers.map(() => '<td>&nbsp;</td>').join('')}</tr>`;
-    tbodyEl.innerHTML = '';
-    let capacity = 0;
-    for (let i = 1; i <= 120; i += 1) {
-      tbodyEl.insertAdjacentHTML('beforeend', rowHTML);
-      if (contentEl.scrollHeight > contentEl.clientHeight + 1) { capacity = i - 1; break; }
-      capacity = i;
-    }
-    probe.remove();
-    /* آخر صفحة تحمل صف الإجماليات، فنحفظ له صفاً واحداً */
-    if (meta.totalsRow) capacity = Math.max(5, capacity - 1);
-    capacity = Math.max(5, capacity);
+    /* القياس على نوع الصفحة نفسه: صفحة عادية (بلا إجماليات ولا توقيعات)
+       وصفحة أخيرة (بالإجماليات والتوقيعات)، لأن الأخيرة تتسع لصفوف أقل.
+       نضيف صفوفاً حتى يفيض المحتوى فعلاً، فلا نعتمد على تقدير بمتوسط
+       ارتفاع الصف. */
     const total = (model.rows || []).length;
+    const sample = (model.rows || []).slice(0, 50);
+    const measure = (pageNo, pageTotal) => {
+      const probe = buildReportPage(meta, sample, pageNo, pageTotal);
+      probe.classList.add('probe');
+      probe.style.cssText = 'position:fixed; visibility:hidden; left:-9999px; top:0;';
+      document.body.appendChild(probe);
+      const contentEl = probe.querySelector('.rp-content');
+      const tbodyEl = probe.querySelector('tbody');
+      const firstRow = tbodyEl.querySelector('tr');
+      const rowHTML = firstRow
+        ? firstRow.outerHTML
+        : `<tr>${meta.headers.map(() => '<td>&nbsp;</td>').join('')}</tr>`;
+      tbodyEl.innerHTML = '';
+      let fit = 0;
+      for (let i = 1; i <= 120; i += 1) {
+        tbodyEl.insertAdjacentHTML('beforeend', rowHTML);
+        if (contentEl.scrollHeight > contentEl.clientHeight + 1) break;
+        fit = i;
+      }
+      probe.remove();
+      return Math.max(5, fit);
+    };
+    const capRegular = measure(1, 2);
+    const capLast = measure(2, 2);
     const chunks = [];
-    if (total === 0) chunks.push([]);
-    for (let i = 0; i < total; i += capacity) chunks.push(model.rows.slice(i, i + capacity));
+    if (total === 0) {
+      chunks.push([]);
+    } else {
+      let rest = total;
+      let taken = 0;
+      while (rest > 0) {
+        const room = rest <= capLast ? capLast : capRegular;
+        const take = Math.min(room, rest);
+        if (take <= 0) break;
+        chunks.push(model.rows.slice(taken, taken + take));
+        taken += take;
+        rest -= take;
+      }
+      /* آخر صفحة تحمل الإجماليات والتوقيعات: لو تجاوزت سعتها نقسمها */
+      if (chunks.length && chunks[chunks.length - 1].length > capLast) {
+        const tail = chunks.pop();
+        const half = Math.ceil(tail.length / 2);
+        chunks.push(tail.slice(0, half), tail.slice(half));
+      }
+    }
     return chunks.map((rowsChunk, i) => {
       const page = buildReportPage(meta, rowsChunk, i + 1, chunks.length);
-      /* تقرير عريض: صفحة A4 عرضية عبر named page (اختياري حسب التقرير) */
       if (model.orientation === 'landscape') page.classList.add('is-landscape');
       return page;
     });
