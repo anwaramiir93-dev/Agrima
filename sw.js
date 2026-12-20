@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v98-devicefirst';
+const CACHE = 'agrima-v100-userform';
 
 const PRECACHE = [
   './',
@@ -24,14 +24,14 @@ const PRECACHE = [
   './assets/fonts/cairo-latin-ext.woff2',
   './js/calculations.js',
   './js/database.js?v=v62-devicefirst',
-  './js/agrima-cloud.js?v=v8-devicefirst',
+  './js/agrima-cloud.js?v=v9-userform',
   './js/agrima-ui.js?v=v11-ui',
   './js/agrima-legacy-import.js?v=v1',
   './js/permissions.js?v=v59-cloud',
   './js/ui.js',
   './js/table-filters.js',
-  './js/transactions.js?v=v51-clsguard',
-  './js/excel.js?v=v53-sheetpreview',
+  './js/transactions.js?v=v52-rollupdate',
+  './js/excel.js?v=v54-rolldiff',
   './js/app.js?v=v58-dashgrid',
   './js/users.js',
   './js/rolls.js?v=v57-products',
@@ -46,7 +46,7 @@ const PRECACHE = [
   './js/monthly-outlog.js',
   './js/reservations-print.js',
   './js/reports.js?v=v61-clsguard',
-  './js/backup.js?v=v90-sheetpreview',
+  './js/backup.js?v=v91-rollupdate',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
   './assets/icons/icon-192.png',
