@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v92-import';
+const CACHE = 'agrima-v93-data';
 
 const PRECACHE = [
   './',
@@ -24,7 +24,7 @@ const PRECACHE = [
   './assets/fonts/cairo-latin-ext.woff2',
   './js/calculations.js',
   './js/database.js?v=v60-batchsync',
-  './js/agrima-cloud.js?v=v4-counts',
+  './js/agrima-cloud.js?v=v6-progress',
   './js/agrima-ui.js?v=v11-ui',
   './js/agrima-legacy-import.js?v=v1',
   './js/permissions.js?v=v59-cloud',
@@ -46,7 +46,7 @@ const PRECACHE = [
   './js/monthly-outlog.js',
   './js/reservations-print.js',
   './js/reports.js?v=v61-clsguard',
-  './js/backup.js?v=v86-importsection',
+  './js/backup.js?v=v88-datasection',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
   './assets/icons/icon-192.png',
