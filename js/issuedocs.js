@@ -637,6 +637,10 @@
         <div class="line-meta muted small"></div>
       </div>`);
 
+      /* وزن البكر عنوان المجموعة: حقل الوزن داخل السطر يبقى للقراءة فقط ومخفيًا */
+      const _wf = g.querySelector('.l-weight');
+      if (_wf && _wf.closest('.field')) { _wf.closest('.field').classList.add('wg-hide'); _wf.closest('.field').style.display = 'none'; }
+
       const picker = g.querySelector('.reel-picker');
       const meta = g.querySelector('.line-meta');
       const readLine = () => ({
@@ -758,11 +762,63 @@
         elm.textContent = `${ar() ? 'سطر' : 'Line'} ${fmtNum(i + 1)}`;
       });
     };
-    const addLine = (def) => { const g = makeLineEl(def); groupsHost.appendChild(g); return g; };
-    host.querySelector('#bi-add-group').addEventListener('click', () => { addLine(null); refreshTotals(); });
+    /* وزن البكر = عنوان مجموعة، وتحته سطوره. السطر الأول يحمل وزن المجموعة
+       (نموذج التخزين الحالي: الوزن على أول سطر، وبقية السطور بلا وزن). */
+    const setGroupTotal = (wg, val) => {
+      const rows = wg.querySelectorAll('.issue-line');
+      const first = rows[0];
+      if (!first) return;
+      const wIn = first.querySelector('.l-weight');
+      if (wIn) { wIn.value = val === '' || val == null ? '' : String(val); wIn.dispatchEvent(new Event('input', { bubbles: true })); }
+    };
+    const paintGroupSub = (wg) => {
+      const sub = wg.querySelector('.wg-sub');
+      if (!sub) return;
+      let bales = 0;
+      wg.querySelectorAll('.issue-line').forEach((r) => { bales += Number(r.querySelector('.l-qty').value) || 0; });
+      const wEl = wg.querySelector('.w-total');
+      const wt = wEl ? wEl.value : '';
+      sub.textContent = (ar() ? 'بكر هذا الوزن: ' : 'bales: ') + fmtNum(bales) + (wt !== '' ? (ar() ? ' — الوزن: ' : ' — weight: ') + fmtNum(Number(wt), 3) + ' ' + t('kg') : '');
+    };
+    const addGroup = (def) => {
+      const wg = el(`<div class="issue-wgroup">
+        <div class="wg-head">
+          <label class="wg-weight"><span>${ar() ? 'وزن البكر' : 'Bales weight'}</span>
+            <input class="w-total" type="number" min="0" step="0.001" inputmode="decimal" placeholder="${ar() ? 'إجمالي وزن هذا الوزن' : 'total for this weight'}" value="${esc(def && def.weight != null ? def.weight : '')}"></label>
+          <div class="wg-actions">
+            <button type="button" class="btn btn-ghost wg-add">+ ${ar() ? 'إضافة سطر' : 'Add line'}</button>
+            <button type="button" class="btn btn-ghost wg-del" title="${ar() ? 'حذف الوزن' : 'Remove weight'}">✕</button>
+          </div>
+        </div>
+        <div class="wg-rows"></div>
+        <div class="wg-sub muted small"></div>
+      </div>`);
+      groupsHost.appendChild(wg);
+      const rowsHost = wg.querySelector('.wg-rows');
+      rowsHost.appendChild(makeLineEl(def));
+      wg.querySelector('.w-total').addEventListener('input', (e) => { setGroupTotal(wg, e.target.value); paintGroupSub(wg); refreshTotals(); });
+      wg.querySelector('.wg-add').addEventListener('click', () => { rowsHost.appendChild(makeLineEl(null)); paintGroupSub(wg); refreshTotals(); });
+      wg.querySelector('.wg-del').addEventListener('click', () => {
+        if (groupsHost.querySelectorAll('.issue-wgroup').length === 1) { toast(ar() ? 'الإذن لازم يكون فيه وزن واحد على الأقل' : 'Keep at least one weight', 'warn'); return; }
+        wg.remove(); refreshTotals();
+      });
+      rowsHost.addEventListener('input', () => paintGroupSub(wg));
+      paintGroupSub(wg);
+      return wg;
+    };
+    const addLine = (def) => {
+      const wgs = groupsHost.querySelectorAll('.issue-wgroup');
+      const last = wgs[wgs.length - 1];
+      if (!last) return addGroup(def);
+      const row = makeLineEl(def);
+      last.querySelector('.wg-rows').appendChild(row);
+      paintGroupSub(last);
+      return row;
+    };
+    host.querySelector('#bi-add-group').addEventListener('click', () => { addGroup(null); refreshTotals(); });
 
-    if (initialLines.length) initialLines.forEach((l) => addLine(l));
-    else addLine(null);
+    if (initialLines.length) initialLines.forEach((l) => addGroup(l));
+    else addGroup(null);
 
     function refreshTotals() {
       let grand = 0, actualW = 0, recordedW = 0, estLines = 0;
