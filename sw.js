@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v109-rolldetails';
+const CACHE = 'agrima-v110-dashstack';
 
 const PRECACHE = [
   './',
@@ -16,7 +16,7 @@ const PRECACHE = [
   './css/style.css?v=v102-settings',
   './js/customer-profiles.js',
   './css/print.css?v=v51-printfill',
-  './css/ui-system.css?v=v12-rolldetails',
+  './css/ui-system.css?v=v13-dashstack',
   './css/monthly-loading.css',
   './css/monthly-production.css',
   './assets/fonts/cairo-arabic.woff2',
