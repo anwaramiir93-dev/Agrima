@@ -688,9 +688,19 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       do { pushed = await push(); } while (pushed >= PUSH_BATCH);
       for (const store of STORES) {
         if (!canRead(store)) continue;
-        try { await pullStore(store); } catch (e) {
+        try {
+          /* Drain: keep pulling this table until the cursor stops moving, so a
+             fresh device or a newly signed-in account fills in minutes instead
+             of one page per cycle. Capped so a stuck cursor cannot spin. */
+          for (let page = 0; page < 500; page++) {
+            const got = await pullStore(store);
+            if (!got || got < PULL_LIMIT) break;
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        } catch (e) {
           state.error = (store + ': ' + (e.message || e));
           pushError(state.error);
+          break;
         }
       }
       let stillWaiting = 0;
@@ -757,6 +767,8 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
   function loginPage(opts) {
     const mode = (opts && opts.mode) || 'login';     /* 'login' | 'bootstrap' */
     const isBoot = mode === 'bootstrap';
+    const stale = document.getElementById('agrima-login');
+    if (stale) stale.remove();
     return new Promise((resolve) => {
       const cached = cachedProfile();
       const wrap = document.createElement('div');
