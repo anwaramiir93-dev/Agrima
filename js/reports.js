@@ -308,17 +308,29 @@
           const ta = `${a.date}|${a.minId || 0}`, tb = `${b.date}|${b.minId || 0}`;
           return ta < tb ? 1 : ta > tb ? -1 : 0;
         });
-        const rows = [];
-        for (const d of docs) {
-          const st = d.kind === 'permit' ? (d.status === 'draft' ? (lang() ? 'مسودة' : 'draft') : (lang() ? 'معتمد' : 'approved')) : (lang() ? 'مستورد' : 'imported');
-          for (const l of d.lines) {
-            rows.push([d.permitNo || '—', fmtDate(d.date), d.customer || '',
-              (d.cls && global.TX.CLS_LABEL[d.cls]) || '—',
-              st,
-              l.family, fmtNum(l.gsm), fmtNum(l.size), fmtNum(l.qty),
-              l.weightKg != null ? fmtNum(l.weightKg, 3) : (lang() ? 'تقديري' : 'est.')]);
-          }
-        }
+        /* كل إذن في سطر واحد: مقاساته بعدد رولات كل مقاس، ووزن الإذن الكامل.
+           الوزن هنا مجموع أوزان سطور الإذن (كل بكرة بوزنها أو بأوزانها)،
+           ولا يُعاد عدّ أي وزن مرتين. سطر بلا وزن يجعل وزن الإذن تقديريًا. */
+        const rows = docs.map((d) => {
+          const st = d.kind === 'permit'
+            ? (d.status === 'draft' ? (lang() ? 'مسودة' : 'draft') : (lang() ? 'معتمد' : 'approved'))
+            : (lang() ? 'مستورد' : 'imported');
+          const sizes = (d.lines || [])
+            .filter((l) => (Number(l.qty) || 0) > 0)
+            .map((l) => `${fmtNum(l.size)}×${fmtNum(l.qty)}`)
+            .join(' · ');
+          const w = d.totalWeightKg;
+          return [
+            d.permitNo || '—',
+            fmtDate(d.date),
+            d.customer || '',
+            (d.cls && global.TX.CLS_LABEL[d.cls]) || '—',
+            st,
+            sizes || '—',
+            fmtNum(d.totalRolls),
+            w != null ? fmtNum(w, 3) : (lang() ? 'تقديري' : 'est.'),
+          ];
+        });
         const totalRolls = docs.reduce((s, d) => s + d.totalRolls, 0);
         const totalW = docs.reduce((s, d) => s + (d.totalWeightKg || 0), 0);
         const nTax = docs.filter((d) => d.cls === 'ض').length;
@@ -334,10 +346,10 @@
             `${t('voucherWeight')} (${t('kg')}): ${fmtNum(global.CALC.round6(totalW), 3)}`,
           ],
           headers: [t('docNo'), t('date'), t('customer'), t('classification'),
-            lang() ? 'الحالة' : 'Status', t('quality'), t('gsm'), t('size'), t('outQty'),
-            `${t('voucherWeight')} (${t('kg')})`],
+            lang() ? 'الحالة' : 'Status', lang() ? 'المقاسات (مقاس×عدد الرولات)' : 'Sizes (size×rolls)',
+            lang() ? 'عدد الرولات' : 'Rolls', `${t('voucherWeight')} (${t('kg')})`],
           rows,
-          totalsRow: [lang() ? 'الإجمالي' : 'Total', `${fmtNum(docs.length)} ${lang() ? 'إذن' : 'permits'}`, '', '', '', '', '', '', fmtNum(totalRolls), fmtNum(global.CALC.round6(totalW), 3)],
+          totalsRow: [lang() ? 'الإجمالي' : 'Total', `${fmtNum(docs.length)} ${lang() ? 'إذن' : 'permits'}`, '', '', '', '', fmtNum(totalRolls), fmtNum(global.CALC.round6(totalW), 3)],
         };
       } else if (current === 'additions' || current === 'withdrawals') {
         const isAdd = current === 'additions';
