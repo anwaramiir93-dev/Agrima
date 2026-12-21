@@ -92,8 +92,11 @@
       const permit = String(r.permitNo || '').trim();
       const customer = App.canonicalCustomer(r.customer) || r.customer || '';
       const cls = (r.settlement === 'ض' || r.settlement === 'غ') ? r.settlement : '';
+      /* هوية الإذن = الرقم + التصنيف + العميل + التاريخ.
+         الرقم وحده كان يجمع أذونًا من أيام مختلفة في إذن واحد بتاريخ واحد،
+         فتبدو سطورها «داخلة في بعض» وتُحسب إذنًا واحدًا. */
       const key = permit
-        ? 'DV|' + cls + '|' + permit + '|' + customer
+        ? 'DV|' + cls + '|' + permit + '|' + customer + '|' + (r.date || '')
         : (r.groupId ? 'DG:' + r.groupId : 'DS:' + (r.id || 0));
       let g = map.get(key);
       if (!g) {
