@@ -1914,3 +1914,26 @@ body.modal-open { overflow: hidden; }
   .issue-line .line-extra .l-pick { width: 100%; min-height: 34px; font-size: .78rem; }
   .issue-line .line-meta { font-size: .7rem; }
 }
+
+/* ---------- مجموعات الوزن في إذن الصرف ----------
+   وزن البكر عنوان المجموعة، وتحته سطوره (عدد البكر · المقاس · الجرام · النوع). */
+.issue-wgroup {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: .5rem .55rem;
+  margin-bottom: .6rem;
+  background: #fff;
+}
+.wg-head { display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; margin-bottom: .4rem; }
+.wg-weight { display: flex; flex-direction: column; gap: 2px; }
+.wg-weight > span { font-size: .74rem; font-weight: 800; color: var(--text-2); }
+.wg-weight input { font-size: 16px; min-height: 40px; width: 150px; text-align: center; }
+.wg-actions { display: flex; gap: .3rem; margin-inline-start: auto; }
+.wg-rows { display: grid; gap: .35rem; padding-inline-start: .4rem; border-inline-start: 3px solid var(--brand-soft, #E6F2F1); }
+.wg-sub { padding-top: .25rem; }
+@media (max-width: 640px) {
+  .wg-weight input { width: 118px; }
+  .wg-actions { width: 100%; margin-inline-start: 0; }
+  .wg-actions .wg-add { flex: 1; min-height: 36px; }
+  .wg-rows { padding-inline-start: .25rem; }
+}
