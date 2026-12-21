@@ -12,8 +12,9 @@
   const read=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem(key)||'null');return v==null?fallback:v;}catch(e){return fallback;}};
   const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){UI.toast('تعذر الحفظ في مساحة التخزين المحلية','err');return false;}};
   const uid=()=>((global.crypto&&crypto.randomUUID)?crypto.randomUUID():'dp'+Date.now()+Math.random().toString(16).slice(2));
-  const settings=()=>read(SETTINGS_KEY,[]);
-  const reports=()=>read(REPORTS_KEY,[]);
+  const asList=v=>Array.isArray(v)?v:[];
+  const settings=()=>asList(read(SETTINGS_KEY,[]));
+  const reports=()=>{const v=read(REPORTS_KEY,[]);if(Array.isArray(v))return v;if(v&&typeof v==='object')return Object.keys(v).map(k=>{const r=v[k];return (r&&typeof r==='object'&&(r.id||r.rows||r.totalBales))?Object.assign({date:k},r,{id:r.id||k}):null;}).filter(Boolean);return [];};
   const norm=s=>String(s||'').trim().replace(/\s+/g,' ');
   const key=(q,g,s,c)=>[norm(q).toLowerCase(),Number(g),Number(s),norm(c).toLowerCase()].join('|');
   const reservationRows=(from='',to='')=>{
