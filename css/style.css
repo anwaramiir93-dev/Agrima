@@ -1872,3 +1872,36 @@ body.modal-open { overflow: hidden; }
 /* the danger group is marked by its heading, not by an edge that reads as a line on a phone */
 .data-h.danger-h{ color: var(--danger); }
 .set-card.danger-zone{ border-inline-start: 0; }
+
+/* ---------- سطر تفاصيل الإذن: صف واحد على الجوال ----------
+   عدد البكر · المقاس · الجرام · الصنف · الوزن في صف واحد، وزر الحذف في آخره،
+   وزر «تحديد البكر» في شريط صغير تحته. الحقول 16px حتى لا يزوّم متصفح
+   الجوال الصفحة عند الكتابة. */
+.issue-line .line-extra { margin-top: .35rem; }
+.issue-line .line-del { align-self: end; }
+.issue-line .line-del .l-remove { min-height: 38px; padding: 0 .55rem; }
+
+@media (max-width: 640px) {
+  .issue-line { padding: .45rem .5rem; margin-bottom: .45rem; }
+  .issue-line-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 1fr 1.45fr 1fr auto;
+    gap: .3rem;
+    align-items: end;
+  }
+  .issue-line-grid > .field > span { display: none; }
+  .issue-line-grid input,
+  .issue-line-grid select {
+    font-size: 16px;
+    min-height: 40px;
+    padding: .3rem .2rem;
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    border-radius: 8px;
+  }
+  .issue-line-grid .l-quality { font-size: 13px; padding-inline: .1rem; }
+  .issue-line-grid .line-del .l-remove { min-height: 40px; min-width: 40px; }
+  .issue-line .line-extra .l-pick { width: 100%; min-height: 34px; font-size: .78rem; }
+  .issue-line .line-meta { font-size: .7rem; }
+}
