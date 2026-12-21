@@ -585,7 +585,24 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     const uid = (session && session.user_id) || '';
     if (!uid || !global.DB || !global.DB.owner) return false;
     const owner = global.DB.owner();
-    if (!owner) { global.DB.setOwner(uid); return false; }
+    if (!owner) {
+      /* A store with no owner came from before this rule. It is never handed to
+         whoever happens to sign in first: if it holds nothing unsynced it is a
+         cache, so it is emptied and rebuilt from the server for this account;
+         if it holds unsynced writes it belongs to somebody else and nothing is
+         touched until that account signs in and drains it. */
+      let waiting = 0;
+      try { waiting = await global.DB.outboxCount(); } catch (e) { waiting = 0; }
+      if (waiting > 0) {
+        const err = new Error(T('الجهاز ده فيه بيانات لم تُرفع بعد من حساب تاني. الدخول مش هيمسحها: ادخل بالحساب ده الأول وسيب المزامنة تخلص، وبعدين بدّل.', 'This device holds unsynced data belonging to another account. Signing in here will not touch it: sign in as that account first, let it sync, then switch.'));
+        err.code = 'ACCOUNT_SWITCH_BLOCKED';
+        throw err;
+      }
+      await global.DB.hardClearStores(ACCOUNT_STORES);
+      for (const st of STORES) { try { await global.DB.setSetting(CURSOR_KEY(st), ''); } catch (e) { /* keep going */ } }
+      global.DB.setOwner(uid);
+      return true;
+    }
     if (owner === uid) return false;
     /* a pending local write from the other account must not be thrown away */
     let waiting = 0;
