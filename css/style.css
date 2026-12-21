@@ -1951,3 +1951,13 @@ body.modal-open { overflow: hidden; }
  .issue-wgroup .issue-line .line-del .l-remove { min-height: 38px; padding: 0; width: 34px; }
  .issue-wgroup .issue-line .line-extra { grid-column: 1 / -1; }
 }
+
+/* ===== v107-wgline2: أرقام أوضح داخل السطر الواحد ===== */
+@media (max-width: 560px) {
+ .issue-wgroup .issue-line { padding: 0.35rem 0.4rem; }
+ .issue-wgroup .wg-rows { padding-inline-start: 0; border-inline-start: 0; }
+ .issue-wgroup .issue-line-grid { grid-template-columns: 1fr 1fr 1.05fr 1.25fr 30px; gap: 4px; }
+ .issue-wgroup .issue-line-grid input { font-size: 13px; padding: 0.3rem 0.05rem; direction: ltr; }
+ .issue-wgroup .issue-line-grid select { font-size: 11.5px; }
+ .issue-wgroup .issue-line .line-del .l-remove { width: 30px; }
+}
