@@ -564,13 +564,17 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       });
       if (!res.ok) { rpcCounts.ok = false; return null; }
       const j = await res.json();
-      if (!j || !Number.isFinite(Number(j.transactions))) { rpcCounts.ok = false; return null; }
+      if (!j || typeof j !== 'object') { rpcCounts.ok = false; return null; }
+      /* الدالة ترجع null للجدول الذي لا يملك الحساب حقّ قراءته (لا ينطبق)،
+         ورقمًا للجدول المسموح. لا نحوّل null إلى صفر: الصفر رقم كاذب. */
+      const num = (v) => (v === null || v === undefined ? null : (Number.isFinite(Number(v)) ? Number(v) : null));
       const vals = {
-        transactions: Number(j.transactions) || 0,
-        products: Number(j.products) || 0,
-        rolls: Number(j.rolls) || 0,
-        reels: Number(j.reels) || 0
+        transactions: num(j.transactions),
+        products: num(j.products),
+        rolls: num(j.rolls),
+        reels: num(j.reels)
       };
+      if (!Object.keys(vals).some((k) => vals[k] !== null)) { rpcCounts.ok = false; return null; }
       rpcCounts.ok = true; rpcCounts.at = Date.now(); rpcCounts.vals = vals;
       return vals;
     } catch (e) {
@@ -610,9 +614,9 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
        لا يُحتسب جدول تعذّر عدّه، ويُذكر باسمه بدل أن يُخفى. */
     const stores = ['transactions', 'products', 'rolls', 'reels'];
     let server = 0, device = 0;
-    const counted = [], excluded = [];
-    /* العدّ عبر HEAD مع count=exact لا يسحب صفوفًا. تُسأل الجداول الأربعة معًا،
-       ولكل جدول عشرون ثانية، والجدول الذي يفشل لا يُسأل مرة أخرى قبل دقيقة. */
+    const counted = [], excluded = [], na = [];
+    /* العدّ عبر HEAD مع count=exact لا يسحب صفوفًا، ويُسأل كل جدول على حدة،
+       والجدول الذي يفشل لا يُسأل مرة أخرى قبل دقيقة. */
     const viaRpc = await countViaRpc();
     const results = [];
     if (viaRpc) {
@@ -624,14 +628,20 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     }
     for (let i = 0; i < stores.length; i++) {
       const store = stores[i], n = results[i];
-      if (n == null) { excluded.push(store); continue; }
+      /* جدول لا يملك هذا الحساب حقّ قراءته: لا ينطبق، وليس عجزًا في العدّ. */
+      if (!canRead(store)) { na.push(store); continue; }
+      if (n == null) {
+        /* الخادم نفسه قال إنّ هذا الجدول غير مسموح لهذا الحساب. */
+        if (viaRpc) { na.push(store); continue; }
+        excluded.push(store); continue;
+      }
       counted.push(store);
       server += n;
       try { device += await global.DB.count(store); } catch (e) { /* ignore */ }
     }
     let queued = 0;
     try { queued = await global.DB.outboxCount(); } catch (e) { queued = 0; }
-    return { device, server, queued, counted, excluded, syncing: !!state.syncing, lastSync: state.lastSync, error: state.error };
+    return { device, server, queued, counted, excluded, na, syncing: !!state.syncing, lastSync: state.lastSync, error: state.error };
   }
 
   /* The device store belongs to one account. When a different account signs in
