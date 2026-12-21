@@ -669,6 +669,7 @@
           : (lang()
               ? `الصفوف المحسوبة: ${fmtNum(p.server)} — تعذّر عدّ: ${p.excluded.map((x) => (ARNAME[x] || x)).join('، ')}`
               : `Counted rows: ${fmtNum(p.server)} — could not count: ${p.excluded.join(', ')}`)) + naNote;
+      }
     }
     paintSync();
     syncTimer = setInterval(paintSync, 4000);
