@@ -233,3 +233,19 @@ label{ font-size:.8rem; font-weight:700; color:var(--text-2); }
 .view .grid-2, .view .grid-3{ grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 .view .grid-2 > *, .view .grid-3 > *{ min-width: 0; }
 .view .table-wrap{ max-width: 100%; }
+
+
+/* =========================================================================
+   تفاصيل الرول: العدّادات الستة صف واحد من بطاقات، وثلاثة في الصف على الهاتف
+   ========================================================================= */
+.details-head .details-balance {
+  flex: 1 0 100%;
+  width: 100%;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .5rem;
+  margin-top: .25rem;
+}
+.details-head .details-balance .stat-mini { align-items: flex-start; }
+@media (max-width: 760px) {
+  .details-head .details-balance { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
