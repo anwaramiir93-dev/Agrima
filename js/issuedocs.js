@@ -987,7 +987,7 @@
         <tbody>${printRows.map((row) => `<tr>
           <td>${fmtNum(row.qty)}</td><td>${row.size == null ? '—' : fmtNum(row.size)}</td>
           <td>${row.gsm == null ? '—' : fmtNum(row.gsm)}</td><td>${esc(row.family || '—')}</td>
-          <td>${fmtNum(global.CALC.round6(row.wKg || 0), 3)}${row.estBales ? ' <span class="rp-est">*</span>' : ''}</td>
+          <td>${((row.wKg || 0) > 0 ? fmtNum(global.CALC.round6(row.wKg), 3) : '—')}${row.estBales ? ' <span class="rp-est">*</span>' : ''}</td>
         </tr>`).join('')}</tbody>
       </table>
       <table class="rp-table doc-gsm-totals">
