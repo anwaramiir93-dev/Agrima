@@ -323,11 +323,13 @@
         const totalW = docs.reduce((s, d) => s + (d.totalWeightKg || 0), 0);
         const nTax = docs.filter((d) => d.cls === 'ض').length;
         const nNon = docs.filter((d) => d.cls === 'غ').length;
+        /* ما لا تصنيف له لا يُخفى: كان السطر يقول ٦٠٧ أذون ثم ٦٥ + ٦٥ فقط */
+        const nNone = docs.length - nTax - nNon;
         model = {
           title,
           subtitle: [fmtSubtitle(), `${t('from')}: ${from ? fmtDate(from) : '—'}   ${t('to')}: ${to ? fmtDate(to) : '—'}`],
           summary: [
-            `${lang() ? 'عدد الأذون' : 'Permits'}: ${fmtNum(docs.length)} (${lang() ? 'ضريبي' : 'tax'}: ${fmtNum(nTax)} — ${lang() ? 'غير ضريبي' : 'non-tax'}: ${fmtNum(nNon)})`,
+            `${lang() ? 'عدد الأذون' : 'Permits'}: ${fmtNum(docs.length)} (${lang() ? 'ضريبي' : 'tax'}: ${fmtNum(nTax)} — ${lang() ? 'غير ضريبي' : 'non-tax'}: ${fmtNum(nNon)}${nNone > 0 ? ` — ${lang() ? 'بدون تصنيف' : 'unclassified'}: ${fmtNum(nNone)}` : ''})`,
             `${t('totalRolls')}: ${fmtNum(totalRolls)}`,
             `${t('voucherWeight')} (${t('kg')}): ${fmtNum(global.CALC.round6(totalW), 3)}`,
           ],
