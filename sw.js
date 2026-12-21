@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v112-count';
+const CACHE = 'agrima-v113-count';
 
 const PRECACHE = [
   './',
@@ -24,7 +24,7 @@ const PRECACHE = [
   './assets/fonts/cairo-latin-ext.woff2',
   './js/calculations.js',
   './js/database.js?v=v63-accountstore',
-  './js/agrima-cloud.js?v=v15-count',
+  './js/agrima-cloud.js?v=v16-count',
   './js/agrima-ui.js?v=v12-ui',
   './js/agrima-legacy-import.js?v=v1',
   './js/permissions.js?v=v59-cloud',
