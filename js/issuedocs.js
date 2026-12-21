@@ -787,13 +787,13 @@
       wg.querySelectorAll('.issue-line').forEach((r) => { bales += Number(r.querySelector('.l-qty').value) || 0; });
       const wEl = wg.querySelector('.w-total');
       const wt = wEl ? wEl.value : '';
-      sub.textContent = (ar() ? 'بكر هذا الوزن: ' : 'bales: ') + fmtNum(bales) + (wt !== '' ? (ar() ? ' — الوزن: ' : ' — weight: ') + fmtNum(Number(wt), 3) + ' ' + t('kg') : '');
+      sub.textContent = (ar() ? 'إجمالي البكر: ' : 'bales: ') + fmtNum(bales) + (ar() ? ' بكرة' : '') + (wt !== '' ? (ar() ? ' — الوزن: ' : ' — weight: ') + fmtNum(Number(wt), 3) + ' ' + t('kg') : '');
     };
     const addGroup = (def) => {
       const wg = el(`<div class="issue-wgroup">
         <div class="wg-head">
           <label class="wg-weight"><span>${ar() ? 'وزن البكر' : 'Bales weight'}</span>
-            <input class="w-total" type="number" min="0" step="0.001" inputmode="decimal" placeholder="${ar() ? 'إجمالي وزن هذا الوزن' : 'total for this weight'}" value="${esc(def && def.weight != null ? def.weight : '')}"></label>
+            <input class="w-total" type="number" min="0" step="0.001" inputmode="decimal" placeholder="${ar() ? 'إجمالي وزن البكر' : 'total for this weight'}" value="${esc(def && def.weight != null ? def.weight : '')}"></label>
           <div class="wg-actions">
             <button type="button" class="btn btn-ghost wg-add">+ ${ar() ? 'إضافة سطر' : 'Add line'}</button>
             <button type="button" class="btn btn-ghost wg-del" title="${ar() ? 'حذف الوزن' : 'Remove weight'}">✕</button>
