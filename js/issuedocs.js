@@ -599,7 +599,7 @@
 
     const suggestDocNo = async () => {
       if (isEdit) return;
-      const n = await global.TX.nextDocNumbers();
+      const n = await global.TX.nextDocNumbers((host.querySelector('#bi-date') || {}).value || '');
       docNoIn.value = String(classification === 'ض' ? n.tax : n.nontax);
       docNoDirty = false;
     };
@@ -677,8 +677,17 @@
         if (groupsHost.querySelectorAll('.issue-line').length === 1) {
           g.querySelectorAll('input').forEach((i) => { i.value = ''; });
           g._selectedReels = [];
-        } else g.remove();
-        refreshTotals();
+        } else {
+ const wgEl = g.closest('.issue-wgroup');
+ g.remove();
+ if (wgEl) {
+ const keepW = (wgEl.querySelector('.w-total') || {}).value;
+ const firstLeft = wgEl.querySelector('.issue-line');
+ if (!firstLeft) { if (groupsHost.querySelectorAll('.issue-wgroup').length > 1) wgEl.remove(); }
+ else if (keepW !== undefined && String(keepW).trim() !== '') { setGroupTotal(wgEl, keepW); paintGroupSub(wgEl); }
+ }
+ }
+ refreshTotals();
       });
       ['l-size', 'l-gsm', 'l-qty'].forEach((cls2) => g.querySelector('.' + cls2).addEventListener('input', refreshMeta));
       g.querySelector('.l-quality').addEventListener('change', refreshMeta);
@@ -829,7 +838,12 @@
         else {
           const w = g.querySelector('.l-weight').value === '' ? null : Number(g.querySelector('.l-weight').value);
           if (w != null) recordedW += w; /* وزن البكر إجمالي السطر */
-          else if (qty > 0) estLines += qty;
+          else {
+ /* سطر داخل مجموعة لها وزن لا يُعدّ "بلا وزن مسجل": الوزن محمول في عنوان مجموعته */
+ const wgEl = g.closest('.issue-wgroup');
+ const wgW = wgEl ? (wgEl.querySelector('.w-total') || {}).value : '';
+ if (qty > 0 && !(wgW !== undefined && String(wgW).trim() !== '')) estLines += qty;
+ }
         }
         grand += qty;
       });
