@@ -282,6 +282,34 @@
     return max;
   }
 
+/* غير الضريبي: أرقامه ١..٥٠ ثم يعود إلى ١ (قراره) — لا يتجاوز ٥٠ أبدًا */
+const NONTAX_CYCLE = 50;
+
+function nextNontaxNo(rows, forDate) {
+ let lastDate = '';
+ let lastNo = 0;
+ const usedToday = new Set();
+ const want = String(forDate || '');
+ for (const r of rows) {
+ if ((Number(r.outQty) || 0) <= 0) continue;
+ if ((r.settlement || '') !== 'غ') continue;
+ const n = parseInt(String(r.permitNo || '').trim(), 10);
+ if (!Number.isFinite(n) || n < 1 || n > NONTAX_CYCLE) continue;
+ const d = String(r.date || '');
+ if (d > lastDate || (d === lastDate && n > lastNo)) { lastDate = d; lastNo = n; }
+ if (want && d === want) usedToday.add(n);
+ }
+ let cand = lastNo ? (lastNo % NONTAX_CYCLE) + 1 : 1;
+ /* نفس اليوم: نتجاوز رقمًا مستخدمًا فيه بدل تكراره في نفس التاريخ */
+ if (usedToday.size) {
+ for (let i = 0; i < NONTAX_CYCLE; i++) {
+ if (!usedToday.has(cand)) break;
+ cand = (cand % NONTAX_CYCLE) + 1;
+ }
+ }
+ return cand;
+}
+
   /**
    * Next suggested document number for both classifications.
    * First run: initialized from the actual historical issue documents
@@ -289,7 +317,7 @@
    * refreshing the browser never resets numbering. If history ever grows
    * beyond the stored counter (restore/import), it self-heals upward.
    */
-  async function nextDocNumbers() {
+  async function nextDocNumbers(forDate) {
     const all = await global.DB.getAll('transactions');
     const out = {};
     for (const cls of ['ض', 'غ']) {
@@ -326,7 +354,8 @@
         }
       } catch (e) { /* بدون شبكة: العداد المحلي كما هو */ }
     }
-    return { tax: out['ض'], nontax: out['غ'] };
+    out['غ'] = nextNontaxNo(all, forDate || '');
+ return { tax: out['ض'], nontax: out['غ'] };
   }
 
   /**
@@ -480,7 +509,8 @@
         const allErrors = [];
         const taken = all.some((r) => (Number(r.outQty) || 0) > 0
           && (r.settlement || '') === doc.classification
-          && String(r.permitNo || '').trim() === docNoNorm);
+          && String(r.permitNo || '').trim() === docNoNorm
+ && (String(r.settlement || '') !== 'غ' || String(r.date || '') === String((rows[0] || {}).date || '')));
         if (taken) {
           allErrors.push({ field: 'docNo',
             msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[doc.classification] || '—'} — اختر رقمًا آخر` });
@@ -525,7 +555,8 @@
         const taken = all.some((r) => (Number(r.outQty) || 0) > 0
           && r.groupId !== groupId
           && (r.settlement || '') === classification
-          && String(r.permitNo || '').trim() === docNoNorm);
+          && String(r.permitNo || '').trim() === docNoNorm
+ && (String(r.settlement || '') !== 'غ' || String(r.date || '') === String((rows[0] || {}).date || '')));
         if (taken) {
           allErrors.push({ field: 'docNo',
             msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[classification] || '—'} — اختر رقمًا آخر` });
@@ -601,7 +632,8 @@
           const taken = all.some((r) => (Number(r.outQty) || 0) > 0
             && !own(r)
             && (r.settlement || '') === classification
-            && String(r.permitNo || '').trim() === docNoNorm);
+            && String(r.permitNo || '').trim() === docNoNorm
+ && (String(r.settlement || '') !== 'غ' || String(r.date || '') === String((rows[0] || {}).date || '')));
           if (taken) {
             allErrors.push({ field: 'docNo',
               msg: `رقم الإذن "${docNoNorm}" مستخدم مسبقًا في تصنيف ${CLS_LABEL[classification] || '—'} — اختر رقمًا آخر` });
