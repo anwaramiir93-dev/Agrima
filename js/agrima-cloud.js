@@ -614,9 +614,14 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     /* العدّ عبر HEAD مع count=exact لا يسحب صفوفًا. تُسأل الجداول الأربعة معًا،
        ولكل جدول عشرون ثانية، والجدول الذي يفشل لا يُسأل مرة أخرى قبل دقيقة. */
     const viaRpc = await countViaRpc();
-    const results = viaRpc
-      ? stores.map((s) => (canRead(s) ? viaRpc[s] : null))
-      : await Promise.all(stores.map((s) => (canRead(s) ? countServerRows(s) : Promise.resolve(null))));
+    const results = [];
+    if (viaRpc) {
+      for (const s of stores) results.push(canRead(s) ? viaRpc[s] : null);
+    } else {
+      /* العدّ واحدًا بعد الآخر: أربعة عدّ متوازية على نفس الجداول تتقاسم مهلة
+         البيان فتسقط كلها. المتتالي ينجح للجداول التي تُعدّ داخل المهلة. */
+      for (const s of stores) results.push(canRead(s) ? await countServerRows(s) : null);
+    }
     for (let i = 0; i < stores.length; i++) {
       const store = stores[i], n = results[i];
       if (n == null) { excluded.push(store); continue; }
