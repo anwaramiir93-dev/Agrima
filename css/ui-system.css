@@ -249,3 +249,12 @@ label{ font-size:.8rem; font-weight:700; color:var(--text-2); }
 @media (max-width: 760px) {
   .details-head .details-balance { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+
+/* =========================================================================
+   لوحة التحكم: «الرصيد حسب الصنف» و«أحدث الحركات» — كل واحد بعرض كامل،
+   تحت الآخر، بدل أن يقفا جنبًا إلى جنب
+   ========================================================================= */
+.view .grid-2:has(> .card > .card-head-row > .link-btn[data-nav="inventory"]) {
+  grid-template-columns: 1fr;
+}
