@@ -1937,3 +1937,17 @@ body.modal-open { overflow: hidden; }
   .wg-actions .wg-add { flex: 1; min-height: 36px; }
   .wg-rows { padding-inline-start: .25rem; }
 }
+
+/* ===== v106-wgline: خمسة حقول في سطر واحد على الموبايل ===== */
+@media (max-width: 560px) {
+ .issue-wgroup .issue-line { padding: 0.4rem 0.45rem; }
+ .issue-wgroup .issue-line-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1.35fr 34px; gap: 5px; align-items: end; margin: 0; }
+ .issue-wgroup .issue-line-grid .field { min-width: 0; margin: 0; }
+ .issue-wgroup .issue-line-grid .field > span { display: block; font-size: 10px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+ .issue-wgroup .issue-line-grid input { font-size: 15px; padding: 0.3rem 0.15rem; min-height: 38px; width: 100%; text-align: center; }
+ .issue-wgroup .issue-line-grid select { font-size: 12.5px; padding: 0.3rem 0.1rem; min-height: 38px; width: 100%; text-align: center; }
+ .issue-wgroup .issue-line .wg-hide { display: none; }
+ .issue-wgroup .issue-line .line-del { align-self: end; }
+ .issue-wgroup .issue-line .line-del .l-remove { min-height: 38px; padding: 0; width: 34px; }
+ .issue-wgroup .issue-line .line-extra { grid-column: 1 / -1; }
+}
