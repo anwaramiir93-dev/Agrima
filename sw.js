@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v129-count';
+const CACHE = 'agrima-v130-nontax50';
 
 const PRECACHE = [
   './',
@@ -30,7 +30,7 @@ const PRECACHE = [
   './js/permissions.js?v=v59-cloud',
   './js/ui.js',
   './js/table-filters.js',
-  './js/transactions.js?v=v52-rollupdate',
+  './js/transactions.js?v=v53-nontax50',
   './js/excel.js?v=v54-rolldiff',
   './js/app.js?v=v58-dashgrid',
   './js/users.js',
@@ -38,7 +38,7 @@ const PRECACHE = [
   './js/inventory.js?v=v57-products',
   './js/quality-issues.js',
   './js/monthly-loading.js?v=v57-products',
-  './js/js/issuedocs.js?v=v65-wgroups',
+  './js/issuedocs.js?v=v66-nontax50',
   './js/reservations.js?v=v57-products',
   './js/daily-production.js',
   './js/monthly-production.js',
