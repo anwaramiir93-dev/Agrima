@@ -619,6 +619,20 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     return true;
   }
 
+  /* Repaint the open screen after a sync brought new rows. Skipped while the
+     person is typing or a dialog is open, so nothing they are filling in is
+     thrown away. */
+  function repaintOpenScreen() {
+    try {
+      const a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      if (document.querySelector('.modal, .import-dialog, [role="dialog"], dialog[open]')) return;
+      if (global.App && typeof global.App.refresh === 'function') {
+        Promise.resolve(global.App.refresh()).catch(() => { /* keep the screen as it is */ });
+      }
+    } catch (e) { /* never let a repaint break the sync */ }
+  }
+
   async function pullStore(store) {
     const cur = parseCursor(await global.DB.getSetting(CURSOR_KEY(store), EPOCH));
     const cursor = cur.ts;
@@ -686,6 +700,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       } catch (e) { /* لا يوقف المزامنة */ }
       let pushed = 0;
       do { pushed = await push(); } while (pushed >= PUSH_BATCH);
+      let pulled = 0;
       for (const store of STORES) {
         if (!canRead(store)) continue;
         try {
@@ -694,6 +709,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
              of one page per cycle. Capped so a stuck cursor cannot spin. */
           for (let page = 0; page < 500; page++) {
             const got = await pullStore(store);
+            if (got) pulled += got;
             if (!got || got < PULL_LIMIT) break;
             await new Promise((r) => setTimeout(r, 0));
           }
@@ -703,6 +719,10 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           break;
         }
       }
+      /* New rows arrived: repaint the screen he is on so the numbers are never
+         stale. Never while he is typing or a dialog is open, or the repaint
+         would wipe what he is in the middle of. */
+      if (pulled > 0 && !state.error) repaintOpenScreen();
       let stillWaiting = 0;
       try {
         const waiting = (await global.DB.outboxList(1000)) || [];
