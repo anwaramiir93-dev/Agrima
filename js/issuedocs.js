@@ -624,7 +624,7 @@
             <input class="l-gsm" type="number" min="1" step="any" list="bi-gsm-list" placeholder="125" value="${esc(d0.gsm == null ? '' : d0.gsm)}"></label>
           <label class="field"><span>${t('quality')} *</span>
             <select class="l-quality">${families.map((f) => `<option value="${esc(App.productStorageName(f))}" ${App.productStorageName(d0.quality) === App.productStorageName(f) ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label>
-          <label class="field"><span>${ar() ? 'وزن بكرة (اختياري — يُستخدم إن لم تحدد بكر)' : 'Bale weight (optional)'}</span>
+          <label class="field"><span>${ar() ? 'وزن البكر (اختياري — إجمالي وزن السطر)' : 'Bales weight (optional — line total)'}</span>
             <input class="l-weight" type="number" min="0.001" step="0.001" placeholder="${ar() ? 'تقديري إن تُرك فارغًا' : ''}" value="${esc(d0.weight == null ? '' : d0.weight)}"></label>
           <div class="field line-del"><span>&nbsp;</span>
             <button type="button" class="btn btn-ghost l-remove" title="${ar() ? 'حذف السطر' : 'Remove'}">✕</button>
@@ -772,7 +772,7 @@
         if (sel.length) actualW += sel.reduce((s, r) => s + (Number(r.weight) || 0), 0);
         else {
           const w = g.querySelector('.l-weight').value === '' ? null : Number(g.querySelector('.l-weight').value);
-          if (w != null) recordedW += w * qty;
+          if (w != null) recordedW += w; /* وزن البكر إجمالي السطر */
           else if (qty > 0) estLines += qty;
         }
         grand += qty;
@@ -950,7 +950,7 @@
       line.qty += Number(l.qty) || 0;
       /* وزن السطر: أوزان بكراته كما هي مسجلة، وما لا وزن له يُقدَّر ويُعلَّم */
       if (l.weightKg != null) line.wKg += Number(l.weightKg) || 0;
-      else if (Number(l.weight) > 0) line.wKg += (Number(l.weight) || 0) * (Number(l.qty) || 0);
+      else if (Number(l.weight) > 0) line.wKg += Number(l.weight) || 0; /* وزن السطر كما أُدخل */
       else {
         line.estBales += Number(l.qty) || 0;
         line.estKg = global.CALC.round6((line.estKg || 0) + (Number(l.qty) || 0) * (Number(l.size) || 0) * (Number(App.state.settings.weightFactor) || 0));
@@ -961,7 +961,7 @@
       const wg = weightMap.get(wk) || { family: l.family || familyOf(l.quality), gsm: l.gsm, bales: 0, weightKg: 0, estBales: 0, estKg: 0 };
       wg.bales += Number(l.qty) || 0;
       if (l.weightKg != null) wg.weightKg += l.weightKg;
-      else if (Number(l.weight) > 0) wg.weightKg += Number(l.weight) * (Number(l.qty) || 0);
+      else if (Number(l.weight) > 0) wg.weightKg += Number(l.weight); /* وزن البكر = إجمالي السطر، لا يُضرب في العدد */
       else {
         /* وزن تقديري واضح التمييز: المقاس × الكمية × المعامل (نفس طريقة التطبيق) */
         wg.estBales += Number(l.qty) || 0;
