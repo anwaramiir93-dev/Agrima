@@ -541,6 +541,46 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
 
   /* عدّ صفوف جدول على الخادم بلا سحب صفوف: HEAD + count=exact + Range 0-0.
      الجدول الذي يفشل أو يتجاوز عشرين ثانية يُسجَّل ويُستثنى من السؤال دقيقة. */
+  /* عدّ سريع ودقيق عبر دالة الخادم agrima_counts (sql/05_counts.sql).
+     الدالة SECURITY DEFINER تتجاوز RLS للعدّ فقط، فترجع الأعداد الأربعة في نداء
+     واحد بدل أربع عمليات عدّ تمرّ على السياسة لكل صف. إن لم تكن الدالة منصّبة
+     بعد يرجع 404، فنعود إلى العدّ المباشر أدناه. */
+  const rpcCounts = { ok: null, at: 0, vals: null };
+  async function countViaRpc() {
+    if (rpcCounts.ok === false) return null;
+    if (rpcCounts.ok === true && Date.now() - rpcCounts.at < 30000 && rpcCounts.vals) return rpcCounts.vals;
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 12000) : null;
+    try {
+      const res = await fetch(CFG.url + '/rest/v1/rpc/agrima_counts', {
+        method: 'POST',
+        headers: {
+          apikey: CFG.key,
+          Authorization: 'Bearer ' + (await accessToken()),
+          'Content-Type': 'application/json'
+        },
+        body: '{}',
+        signal: ctl ? ctl.signal : undefined
+      });
+      if (!res.ok) { rpcCounts.ok = false; return null; }
+      const j = await res.json();
+      if (!j || !Number.isFinite(Number(j.transactions))) { rpcCounts.ok = false; return null; }
+      const vals = {
+        transactions: Number(j.transactions) || 0,
+        products: Number(j.products) || 0,
+        rolls: Number(j.rolls) || 0,
+        reels: Number(j.reels) || 0
+      };
+      rpcCounts.ok = true; rpcCounts.at = Date.now(); rpcCounts.vals = vals;
+      return vals;
+    } catch (e) {
+      rpcCounts.ok = false;
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   const countRetryAt = {};
   async function countServerRows(store) {
     if (Date.now() < (countRetryAt[store] || 0)) return null;
@@ -573,7 +613,10 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     const counted = [], excluded = [];
     /* العدّ عبر HEAD مع count=exact لا يسحب صفوفًا. تُسأل الجداول الأربعة معًا،
        ولكل جدول عشرون ثانية، والجدول الذي يفشل لا يُسأل مرة أخرى قبل دقيقة. */
-    const results = await Promise.all(stores.map((s) => (canRead(s) ? countServerRows(s) : Promise.resolve(null))));
+    const viaRpc = await countViaRpc();
+    const results = viaRpc
+      ? stores.map((s) => (canRead(s) ? viaRpc[s] : null))
+      : await Promise.all(stores.map((s) => (canRead(s) ? countServerRows(s) : Promise.resolve(null))));
     for (let i = 0; i < stores.length; i++) {
       const store = stores[i], n = results[i];
       if (n == null) { excluded.push(store); continue; }
