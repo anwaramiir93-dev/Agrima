@@ -286,7 +286,7 @@
           title,
           subtitle: [fmtSubtitle()],
           summary: [
-            `${lang() ? 'عدد الرولات' : 'Rolls'}: ${fmtNum(rollList.length)}`,
+            `${lang() ? 'عدد البكر' : 'Rolls'}: ${fmtNum(rollList.length)}`,
             `${lang() ? 'عدد البكر' : 'Reels'}: ${fmtNum(totReels)}`,
             `${lang() ? 'إجمالي الوزن (كجم)' : 'Total weight (kg)'}: ${fmtNum(global.CALC.round6(totWeight), 3)}`,
             ...(rows.length >= MAX_PRINT_ROWS ? [`${lang() ? 'يُعرض أول' : 'showing first'} ${fmtNum(MAX_PRINT_ROWS)} ${lang() ? 'بكرة من الإجمالي — استخدم الفلاتر للتنقيح والتصدير للقائمة الكاملة' : 'reels — use filters and Excel export for the full list'}`] : []),
@@ -354,7 +354,7 @@
             `${t('voucherWeight')} (${t('kg')}): ${fmtNum(global.CALC.round6(totalW), 3)}`,
           ],
           headers: [t('docNo'), t('date'), t('customer'), t('classification'),
-            lang() ? 'الحالة' : 'Status', t('gsm'), t('size'), lang() ? 'عدد الرولات' : 'Rolls',
+            lang() ? 'الحالة' : 'Status', t('gsm'), t('size'), lang() ? 'عدد البكر' : 'Rolls',
             lang() ? 'وزن السطر (كجم)' : 'Line weight (kg)', lang() ? 'وزن الإذن (كجم)' : 'Voucher weight (kg)'],
           rows,
           totalsRow: [lang() ? 'الإجمالي' : 'Total', `${fmtNum(docs.length)} ${lang() ? 'إذن' : 'permits'}`, '', '', '', '', '', fmtNum(totalRolls), '', fmtNum(global.CALC.round6(totalW), 3)],
