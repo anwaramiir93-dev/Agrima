@@ -607,6 +607,23 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     }
   }
 
+  /* هل نسخة هذا الجدول على الجهاز أقصر من الخادم؟
+     المؤشر قد يتقدّم على صفوف لم تُخزَّن (تبديل حساب، انقطاع، قفلة تخزين)،
+     فلا يُسحب ما تحته مرة أخرى أبدًا. نسأل الخادم عن العدد الحقيقي ونقارن.
+     null تعني «لا أعرف» — وعندها لا نلمس شيئًا. */
+  async function storeShortfall(store) {
+    try {
+      if (store === 'settings' || store === 'audit') return 0;
+      const server = await countServerRows(store);
+      if (server == null) return 0;
+      const device = await global.DB.count(store);
+      const gap = Number(server) - Number(device);
+      return gap > 0 ? gap : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
   /* تقدّم المزامنة الحقيقي: كم صفًّا وصل الخادم فعلًا، وكم ما زال في الانتظار.
      يُستخدم في شريط التقدم داخل قسم البيانات. */
   async function syncProgress() {
@@ -785,6 +802,18 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
             if (got) pulled += got;
             if (!got || got < PULL_LIMIT) break;
             await new Promise((r) => setTimeout(r, 0));
+          }
+          /* بعد السحب: إن بقي الجهاز أقصر من الخادم فالمؤشر تقدّم على صفوف
+             لم تصل. نُعيد مؤشر هذا الجدول وحده إلى البداية ونسحب من جديد. */
+          const gap = await storeShortfall(store);
+          if (gap > 0) {
+            await global.DB.setSetting(CURSOR_KEY(store), '');
+            for (let page = 0; page < 500; page++) {
+              const got2 = await pullStore(store);
+              if (got2) pulled += got2;
+              if (!got2 || got2 < PULL_LIMIT) break;
+              await new Promise((r) => setTimeout(r, 0));
+            }
           }
         } catch (e) {
           state.error = (store + ': ' + (e.message || e));
