@@ -624,9 +624,15 @@
       try { p = await global.CLOUD.syncProgress(); } catch (e) { return; }
       if (!p || !host.querySelector('#ie-sync-pct')) return;
       const pct = host.querySelector('#ie-sync-pct');
+      const ARNAME = { rolls: 'الرولات', reels: 'البكر', transactions: 'الحركات', products: 'الأصناف' };
       const note = (p.excluded && p.excluded.length)
-        ? (lang() ? ' · غير محسوب: ' + p.excluded.map((x) => ({ rolls: 'الرولات', reels: 'البكر', transactions: 'الحركات', products: 'الأصناف' }[x] || x)).join('، ')
+        ? (lang() ? ' · غير محسوب: ' + p.excluded.map((x) => (ARNAME[x] || x)).join('، ')
                   : ' · not counted: ' + p.excluded.join(', '))
+        : '';
+      /* جداول لا يملك هذا الحساب حقّ قراءتها: لا ينطبق عليه، وليست عجزًا في العدّ */
+      const naNote = (p.na && p.na.length)
+        ? (lang() ? ' · لا ينطبق على هذا الحساب: ' + p.na.map((x) => (ARNAME[x] || x)).join('، ')
+                  : ' · not applicable to this account: ' + p.na.join(', '))
         : '';
       const fill = host.querySelector('#ie-sync-fill');
       const st = host.querySelector('#ie-sync-state');
@@ -658,12 +664,11 @@
         st.textContent = p.lastSync
           ? (lang() ? 'آخر مزامنة: ' + new Date(p.lastSync).toLocaleString('ar-EG') : 'Last sync: ' + new Date(p.lastSync).toLocaleString())
           : (lang() ? 'لا شيء في الانتظار' : 'Nothing waiting');
-        cnt.textContent = complete
+        cnt.textContent = (complete
           ? (lang() ? `كل الصفوف على الخادم: ${fmtNum(p.server)}` : `All rows are on the server: ${fmtNum(p.server)}`)
           : (lang()
-              ? `الصفوف المحسوبة: ${fmtNum(p.server)} — تعذّر عدّ: ${p.excluded.map((x) => ({ transactions: 'الحركات', rolls: 'الرولات', reels: 'البكر', products: 'الأصناف' }[x] || x)).join('، ')}`
-              : `Counted rows: ${fmtNum(p.server)} — could not count: ${p.excluded.join(', ')}`);
-      }
+              ? `الصفوف المحسوبة: ${fmtNum(p.server)} — تعذّر عدّ: ${p.excluded.map((x) => (ARNAME[x] || x)).join('، ')}`
+              : `Counted rows: ${fmtNum(p.server)} — could not count: ${p.excluded.join(', ')}`)) + naNote;
     }
     paintSync();
     syncTimer = setInterval(paintSync, 4000);
