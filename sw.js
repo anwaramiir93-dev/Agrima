@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v110-dashstack';
+const CACHE = 'agrima-v111-synccard';
 
 const PRECACHE = [
   './',
@@ -46,7 +46,7 @@ const PRECACHE = [
   './js/monthly-outlog.js',
   './js/reservations-print.js',
   './js/reports.js?v=v61-clsguard',
-  './js/backup.js?v=v93-settings',
+  './js/backup.js?v=v94-synccard',
   './vendor/xlsx.full.min.js',
   './vendor/chart.umd.min.js',
   './assets/icons/icon-192.png',
