@@ -539,6 +539,30 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     return 'or=(' + orderCol + '.gt.' + T + ',and(' + orderCol + '.eq.' + T + ',' + col + '.gt.' + S + '))';
   }
 
+  /* عدّ صفوف جدول على الخادم بلا سحب صفوف: HEAD + count=exact + Range 0-0.
+     الجدول الذي يفشل أو يتجاوز عشرين ثانية يُسجَّل ويُستثنى من السؤال دقيقة. */
+  const countRetryAt = {};
+  async function countServerRows(store) {
+    if (Date.now() < (countRetryAt[store] || 0)) return null;
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
+    try {
+      const res = await fetch(CFG.url + '/rest/v1/' + tableFor(store) + '?select=sid&deleted=is.false&limit=1', {
+        headers: { apikey: CFG.key, Authorization: 'Bearer ' + (await accessToken()), Prefer: 'count=exact', Range: '0-0' },
+        signal: ctl ? ctl.signal : undefined
+      });
+      const v = Number(String(res.headers.get('content-range') || '').split('/')[1]);
+      if (!Number.isFinite(v)) { countRetryAt[store] = Date.now() + 60000; return null; }
+      delete countRetryAt[store];
+      return v;
+    } catch (e) {
+      countRetryAt[store] = Date.now() + 60000;
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   /* تقدّم المزامنة الحقيقي: كم صفًّا وصل الخادم فعلًا، وكم ما زال في الانتظار.
      يُستخدم في شريط التقدم داخل قسم البيانات. */
   async function syncProgress() {
@@ -547,20 +571,11 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     const stores = ['transactions', 'products', 'rolls', 'reels'];
     let server = 0, device = 0;
     const counted = [], excluded = [];
-    for (const store of stores) {
-      if (!canRead(store)) { excluded.push(store); continue; }
-      let n = null;
-      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : null;
-      try {
-        const res = await fetch(CFG.url + '/rest/v1/' + tableFor(store) + '?select=sid&deleted=is.false&limit=1', {
-          headers: { apikey: CFG.key, Authorization: 'Bearer ' + (await accessToken()), Prefer: 'count=exact', Range: '0-0' },
-          signal: ctl ? ctl.signal : undefined
-        });
-        const v = Number(String(res.headers.get('content-range') || '').split('/')[1]);
-        if (Number.isFinite(v)) n = v;
-      } catch (e) { n = null; }
-      if (timer) clearTimeout(timer);
+    /* العدّ عبر HEAD مع count=exact لا يسحب صفوفًا. تُسأل الجداول الأربعة معًا،
+       ولكل جدول عشرون ثانية، والجدول الذي يفشل لا يُسأل مرة أخرى قبل دقيقة. */
+    const results = await Promise.all(stores.map((s) => (canRead(s) ? countServerRows(s) : Promise.resolve(null))));
+    for (let i = 0; i < stores.length; i++) {
+      const store = stores[i], n = results[i];
       if (n == null) { excluded.push(store); continue; }
       counted.push(store);
       server += n;
