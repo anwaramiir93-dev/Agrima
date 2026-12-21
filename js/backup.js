@@ -644,20 +644,25 @@
           ? `في الانتظار: ${fmtNum(p.queued)} · وصل إلى الخادم: ${fmtNum(p.server)}`
           : `Queued: ${fmtNum(p.queued)} · Reached the server: ${fmtNum(p.server)}`) + note;
       } else if (p.syncing) {
+        /* أثناء السحب أو إعادة البناء: لا نقول «تم» قبل أن ينتهي فعلًا */
         bar.style.display = 'none';
-        pct.textContent = lang() ? 'تم' : 'Done';
+        pct.textContent = '…';
         st.textContent = lang() ? 'جارٍ التحقق من الخادم…' : 'checking the server…';
         cnt.textContent = (lang() ? `وصل إلى الخادم: ${fmtNum(p.server)}` : `Reached the server: ${fmtNum(p.server)}`) + note;
       } else {
         /* خامل: لا شريط متجمّد عند 100% — وقت آخر مزامنة بدلاً منه */
         bar.style.display = 'none';
-        pct.textContent = lang() ? 'تم' : 'Done';
+        const complete = !p.excluded || p.excluded.length === 0;
+        /* «تم» و«كل الصفوف» لا تُقال إلا إذا عُدّت كل الجداول فعلًا */
+        pct.textContent = complete ? (lang() ? 'تم' : 'Done') : (lang() ? 'جزئي' : 'Partial');
         st.textContent = p.lastSync
           ? (lang() ? 'آخر مزامنة: ' + new Date(p.lastSync).toLocaleString('ar-EG') : 'Last sync: ' + new Date(p.lastSync).toLocaleString())
           : (lang() ? 'لا شيء في الانتظار' : 'Nothing waiting');
-        cnt.textContent = (lang()
-          ? `كل الصفوف على الخادم: ${fmtNum(p.server)}`
-          : `All rows are on the server: ${fmtNum(p.server)}`) + note;
+        cnt.textContent = complete
+          ? (lang() ? `كل الصفوف على الخادم: ${fmtNum(p.server)}` : `All rows are on the server: ${fmtNum(p.server)}`)
+          : (lang()
+              ? `الصفوف المحسوبة: ${fmtNum(p.server)} — تعذّر عدّ: ${p.excluded.map((x) => ({ transactions: 'الحركات', rolls: 'الرولات', reels: 'البكر', products: 'الأصناف' }[x] || x)).join('، ')}`
+              : `Counted rows: ${fmtNum(p.server)} — could not count: ${p.excluded.join(', ')}`);
       }
     }
     paintSync();
