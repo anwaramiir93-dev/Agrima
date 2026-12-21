@@ -987,7 +987,7 @@
         <tbody>${printRows.map((row) => `<tr>
           <td>${fmtNum(row.qty)}</td><td>${row.size == null ? '—' : fmtNum(row.size)}</td>
           <td>${row.gsm == null ? '—' : fmtNum(row.gsm)}</td><td>${esc(row.family || '—')}</td>
-          <td>${fmtNum(global.CALC.round6((row.wKg || 0) + (row.estKg || 0)), 3)}${row.estBales ? ' <span class="rp-est">*</span>' : ''}</td>
+          <td>${fmtNum(global.CALC.round6(row.wKg || 0), 3)}${row.estBales ? ' <span class="rp-est">*</span>' : ''}</td>
         </tr>`).join('')}</tbody>
       </table>
       <table class="rp-table doc-gsm-totals">
@@ -999,17 +999,20 @@
         <tbody>${printGroups.map((group) => `<tr>
           <td>${group.gsm == null ? '—' : fmtNum(group.gsm)}</td>
           <td>${fmtNum(group.bales)}</td>
-          <td>${fmtNum((group.weightKg + (group.estKg || 0)) / 1000, 4)}${group.estBales ? ' <span class="rp-est">*</span>' : ''}</td>
+          <td>${fmtNum(group.weightKg / 1000, 4)}${group.estBales ? ' <span class="rp-est">*</span>' : ''}</td>
         </tr>`).join('')}</tbody>
       </table>`;
 
     const totalBales = printGroups.reduce((sum, group) => sum + group.bales, 0);
-    const totalWeightKg = global.CALC.round6(printGroups.reduce((sum, group) => sum + group.weightKg + (group.estKg || 0), 0));
+    const totalWeightKg = global.CALC.round6(printGroups.reduce((sum, group) => sum + group.weightKg, 0));
+    const estBalesTotal = printGroups.reduce((sum2, group) => sum2 + (group.estBales || 0), 0);
     const totalWeightTons = totalWeightKg / 1000;
     const hasEst = printGroups.some((g) => g.estBales > 0);
     const isDraft = d.kind === 'permit' && d.status === 'draft';
-    const weightNote = hasEst
-      ? `<div class="doc-note-est">* ${ar() ? 'جزء من الوزن تقديري (المقاس × 7.5) لبكر بلا وزن مسجل — لم يُستبدل أي وزن فعلي.' : '* partly estimated weight'}</div>`
+    const weightNote = estBalesTotal > 0
+      ? `<div class="doc-note-est">* ${ar()
+          ? `${fmtNum(estBalesTotal)} بكرة في هذا الإذن بلا وزن مسجل، فلم تُدخل في الإجمالي — الإجمالي أعلاه مجموع الأوزان المسجلة فقط.`
+          : `${estBalesTotal} bales have no recorded weight and are not in the total — the total above is recorded weights only.`}</div>`
       : '';
 
     host.innerHTML = `
@@ -1030,7 +1033,7 @@
           </div>
           <table class="doc-meta">
             <tbody><tr>
-              <th>${t('customer')}</th><td>${esc(d.customer || '—')}${d.customerConflict ? ` <span class="rp-conflict">⚠ ${ar() ? 'تعارض عميل — نفس الرقم لعملاء آخرين' : 'customer conflict'}</span>` : ''}</td>
+              <th>${t('customer')}</th><td>${esc(d.customer || '—')}</td>
               <th>${t('date')}</th><td>${fmtDate(d.date)}${d.multiDate ? `<span class="muted small"> (${ar() ? 'أحدث تاريخ' : 'latest of several'})</span>` : ''}</td>
             </tr></tbody>
           </table>
