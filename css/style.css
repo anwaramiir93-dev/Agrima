@@ -1889,7 +1889,16 @@ body.modal-open { overflow: hidden; }
     gap: .3rem;
     align-items: end;
   }
-  .issue-line-grid > .field > span { display: none; }
+  .issue-line-grid > .field > span {
+    display: block;
+    font-size: .58rem;
+    line-height: 1.1;
+    color: var(--text-3, #6b7a78);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+  }
   .issue-line-grid input,
   .issue-line-grid select {
     font-size: 16px;
