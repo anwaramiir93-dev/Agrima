@@ -626,11 +626,12 @@
             <select class="l-quality">${families.map((f) => `<option value="${esc(App.productStorageName(f))}" ${App.productStorageName(d0.quality) === App.productStorageName(f) ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label>
           <label class="field"><span>${ar() ? 'وزن بكرة (اختياري — يُستخدم إن لم تحدد بكر)' : 'Bale weight (optional)'}</span>
             <input class="l-weight" type="number" min="0.001" step="0.001" placeholder="${ar() ? 'تقديري إن تُرك فارغًا' : ''}" value="${esc(d0.weight == null ? '' : d0.weight)}"></label>
-          <div class="field"><span>&nbsp;</span>
-            <div class="line-btns">
-              <button type="button" class="btn btn-ghost l-pick">${ar() ? 'تحديد البكر من المخزون' : 'Pick reels'}</button>
-              <button type="button" class="btn btn-ghost l-remove">✕ ${ar() ? 'حذف السطر' : 'Remove'}</button>
-            </div></div>
+          <div class="field line-del"><span>&nbsp;</span>
+            <button type="button" class="btn btn-ghost l-remove" title="${ar() ? 'حذف السطر' : 'Remove'}">✕</button>
+          </div>
+        </div>
+        <div class="line-extra">
+          <button type="button" class="btn btn-ghost l-pick">${ar() ? 'تحديد البكر من المخزون' : 'Pick reels'}</button>
         </div>
         <div class="reel-picker" hidden></div>
         <div class="line-meta muted small"></div>
