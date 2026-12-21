@@ -945,8 +945,15 @@
     const weightMap = new Map();
     for (const l of d.lines) {
       const lk = [l.family || familyOf(l.quality), String(l.gsm), String(l.size)].join('||');
-      const line = lineMap.get(lk) || { family: l.family || familyOf(l.quality), gsm: l.gsm, size: l.size, qty: 0 };
+      const line = lineMap.get(lk) || { family: l.family || familyOf(l.quality), gsm: l.gsm, size: l.size, qty: 0, wKg: 0, estKg: 0, estBales: 0 };
       line.qty += Number(l.qty) || 0;
+      /* وزن السطر: أوزان بكراته كما هي مسجلة، وما لا وزن له يُقدَّر ويُعلَّم */
+      if (l.weightKg != null) line.wKg += Number(l.weightKg) || 0;
+      else if (Number(l.weight) > 0) line.wKg += (Number(l.weight) || 0) * (Number(l.qty) || 0);
+      else {
+        line.estBales += Number(l.qty) || 0;
+        line.estKg = global.CALC.round6((line.estKg || 0) + (Number(l.qty) || 0) * (Number(l.size) || 0) * (Number(App.state.settings.weightFactor) || 0));
+      }
       lineMap.set(lk, line);
       const wk = [l.family || familyOf(l.quality), String(l.gsm)].join('||');
       const wf = App.state.settings.weightFactor;
@@ -975,10 +982,12 @@
           <th>${t('size')}</th>
           <th>${t('gsm')}</th>
           <th>${ar() ? 'الصنف' : 'Product'}</th>
+          <th>${ar() ? 'وزن السطر (كجم)' : 'Line weight (kg)'}</th>
         </tr></thead>
         <tbody>${printRows.map((row) => `<tr>
           <td>${fmtNum(row.qty)}</td><td>${row.size == null ? '—' : fmtNum(row.size)}</td>
           <td>${row.gsm == null ? '—' : fmtNum(row.gsm)}</td><td>${esc(row.family || '—')}</td>
+          <td>${fmtNum(global.CALC.round6((row.wKg || 0) + (row.estKg || 0)), 3)}${row.estBales ? ' <span class="rp-est">*</span>' : ''}</td>
         </tr>`).join('')}</tbody>
       </table>
       <table class="rp-table doc-gsm-totals">
@@ -995,7 +1004,8 @@
       </table>`;
 
     const totalBales = printGroups.reduce((sum, group) => sum + group.bales, 0);
-    const totalWeightTons = printGroups.reduce((sum, group) => sum + group.weightKg + (group.estKg || 0), 0) / 1000;
+    const totalWeightKg = global.CALC.round6(printGroups.reduce((sum, group) => sum + group.weightKg + (group.estKg || 0), 0));
+    const totalWeightTons = totalWeightKg / 1000;
     const hasEst = printGroups.some((g) => g.estBales > 0);
     const isDraft = d.kind === 'permit' && d.status === 'draft';
     const weightNote = hasEst
@@ -1028,6 +1038,7 @@
           <table class="rp-table doc-total">
             <tbody>
               <tr><td class="doc-total-label">${t('totalRolls')}</td><td class="doc-total-num">${fmtNum(totalBales)} ${t('rolls')}</td></tr>
+              <tr><td class="doc-total-label">${ar() ? 'إجمالي الوزن (كجم)' : 'Total weight (kg)'}</td><td class="doc-total-num">${fmtNum(totalWeightKg, 3)}${hasEst ? ' *' : ''}</td></tr>
               <tr><td class="doc-total-label">${ar() ? 'إجمالي الوزن (طن)' : 'Total weight (tons)'}</td><td class="doc-total-num">${fmtNum(totalWeightTons, 4)}${hasEst ? ' *' : ''}</td></tr>
             </tbody>
           </table>
