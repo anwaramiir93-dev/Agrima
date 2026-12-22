@@ -32,7 +32,7 @@
     const s = String(stored == null ? '' : stored).trim();
     if (s === 'ض' || s === 'غ') return s;
     const n = Number(String(no == null ? '' : no).replace(/[^0-9]/g, ''));
-    if (Number.isFinite(n) && n >= 1 && n <= 50) return 'غ';
+    if (Number.isFinite(n) && n > 0) return n <= 50 ? 'غ' : 'ض';
     return s;
   };
   const P_PREFIX = global.TX.PERMIT_GROUP_PREFIX;
@@ -618,6 +618,7 @@
     const docNoIn = host.querySelector('#bi-docno');
     host.querySelector('#bi-back').addEventListener('click', () => App.navigate('issuedocs'));
 
+    let clsManual = false;
     const suggestDocNo = async () => {
       if (isEdit) return;
       const n = await global.TX.nextDocNumbers((host.querySelector('#bi-date') || {}).value || '');
@@ -626,10 +627,20 @@
     };
     host.querySelectorAll('#bi-cls button').forEach((b) => b.addEventListener('click', () => {
       classification = b.dataset.cls;
+      clsManual = true;
       host.querySelectorAll('#bi-cls button').forEach((x) => x.classList.toggle('active', x === b));
       suggestDocNo();
     }));
-    docNoIn.addEventListener('input', () => { docNoDirty = true; });
+    docNoIn.addEventListener('input', () => {
+      docNoDirty = true;
+      if (clsManual) return;
+      const n = Number(String(docNoIn.value || '').replace(/[^0-9]/g, ''));
+      if (!Number.isFinite(n) || n <= 0) return;
+      const want = n <= 50 ? 'غ' : 'ض';
+      if (want === classification) return;
+      classification = want;
+      host.querySelectorAll('#bi-cls button').forEach((x) => x.classList.toggle('active', x.dataset.cls === want));
+    });
 
     let refreshTotalsFn = null; /* يُربط بعد تعريف refreshTotals — يمنع التدابق */
     /* ---------- سطور الإذن: العدد | المقاس | الجرام | الصنف + اختيار البكر ---------- */
