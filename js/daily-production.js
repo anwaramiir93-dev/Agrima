@@ -92,8 +92,8 @@
         <div class="form-grid">
           <label class="field"><span>من تاريخ *</span><input type="date" id="dp-from-date" required value="${esc(old?(old.fromDate||old.date):today())}"></label>
           <label class="field"><span>إلى تاريخ *</span><input type="date" id="dp-to-date" required value="${esc(old?(old.toDate||old.date):today())}"></label>
-          <label class="field"><span>الصنف *</span><select id="dp-quality" required><option value="">اختر الصنف</option>${savedProducts.map(p=>`<option ${old&&old.quality===p?'selected':''}>${esc(p)}</option>`).join('')}</select></label>
-          <label class="field"><span>الجرام *</span><input type="number" min="1" step="any" id="dp-gsm" required value="${esc(old?old.gsm:'')}"></label>
+          <label class="field"><span>الصنف</span><select id="dp-quality"><option value="">كل الأصناف</option>${savedProducts.map(p=>`<option ${old&&old.quality===p?'selected':''}>${esc(p)}</option>`).join('')}</select></label>
+          <label class="field"><span>الجرام</span><input type="number" min="1" step="any" id="dp-gsm" value="${esc(old?old.gsm:'')}"><small class="muted">اتركه فاضي = كل الجرامات</small></label>
           <label class="field"><span>من الكود</span><input id="dp-from" inputmode="numeric" value="${esc(old?old.fromCode:'')}"><small class="muted">يُقترح تلقائيًا من سجل الإنتاج ويمكن تعديله</small></label>
           <label class="field"><span>إلى الكود</span><input id="dp-to" inputmode="numeric" value="${esc(old?old.toCode:'')}"><small class="muted">يُقترح تلقائيًا من سجل الإنتاج ويمكن تعديله</small></label>
         </div>
@@ -148,33 +148,29 @@
         const request=++fillRequest;
         const q=host.querySelector('#dp-quality').value,g=Number(host.querySelector('#dp-gsm').value);
         const from=host.querySelector('#dp-from-date').value,to=host.querySelector('#dp-to-date').value;
-        if(!q||!g||!from||!to||from>to){currentReservationRows=[];renderLines([]);return;}
+        if(!from||!to||from>to){currentReservationRows=[];renderLines([]);return;}
         try{
           productionData=await loadProductionData();
           if(request!==fillRequest||!host.querySelector('#dp-lines'))return;
-          const matches=productionData.filter(r=>r.productionDate>=from&&r.productionDate<=to&&norm(App.productFamily(r.quality||''))===norm(q)&&Number(r.gram)===g);
+          const matches=productionData.filter(r=>r.productionDate>=from&&r.productionDate<=to&&(!q||norm(App.productFamily(r.quality||''))===q)&&(!g||Number(r.gram)===g));
           const grouped=new Map();
           matches.forEach(r=>{
-            const k=String(Number(r.size));
-            if(!grouped.has(k))grouped.set(k,{quality:q,gsm:g,size:Number(r.size),customer:'',count:0,manual:false,weightKg:0});
+            const quality=norm(App.productFamily(r.quality||''));
+            const k=quality+'|'+Number(r.gram)+'|'+String(Number(r.size));
+            if(!grouped.has(k))grouped.set(k,{quality,gsm:Number(r.gram),size:Number(r.size),customer:'',count:0,manual:false,weightKg:0});
             const row=grouped.get(k);row.count++;row.weightKg+=Number(r.weight)||0;
           });
-          const prior=old&&old.lines?old.lines:[];
-          // Preserve manually added report-only rows; actual rows always come from registered reels.
-          prior.filter(x=>x.manual).forEach(x=>grouped.set('manual|'+key(q,g,x.size,x.customer),{quality:q,gsm:g,size:Number(x.size)||0,customer:x.customer||'',count:Number(x.count)||0,manual:true,weightKg:0}));
           const rows=[...grouped.values()];
-          const keepSavedCustomerEdits=old&&old.reservationLines&&String(old.fromDate||old.date)===from&&String(old.toDate||old.date)===to&&norm(old.quality)===norm(q)&&Number(old.gsm)===g;
-          const reservations=keepSavedCustomerEdits?old.reservationLines:matchingReservationRows(q,g,from,to);
+          const reservations=[];
           const actualWeight=matches.reduce((sum,r)=>sum+(Number(r.weight)||0),0);
           const totalInput=host.querySelector('#dp-total');
           if(totalInput)totalInput.value=(actualWeight/1000).toFixed(3);
           currentReservationRows=reservations.map(x=>({...x}));
           renderLines(rows);
-          const actualCount=matches.length;
-          const reservedCount=reservations.reduce((sum,r)=>sum+(Number(r.qty)||0),0);
           const hint=host.querySelector('#dp-source-summary');
-          if(hint)hint.textContent='الإنتاج الفعلي: '+fmt(actualCount)+' بكرة بوزن '+fmt(actualWeight,2)+' كجم. حجوزات العملاء المطابقة للفترة: '+fmt(reservedCount)+' بكرة.';
- paintDispensed(q,g,from,to).catch((e)=>console.warn('dispensed section',e));
+          if(hint)hint.textContent='كل ما حدث في اليوم: '+fmt(matches.length)+' بكرة إنتاج بوزن '+fmt(actualWeight,2)+' كجم'+(q||g?' — مقيد بالفلتر':' — اليوم كله بدون فلتر')+'.';
+          const dispRes=await paintDispensed(q,g,from,to).catch((e)=>{console.warn('dispensed section',e);return null;});
+          paintTotals({bales:matches.length,weight:actualWeight},dispRes);
         }catch(error){console.warn('تعذر قراءة الإنتاج المسجل من الرولات والبكر',error);UI.toast('تعذر تحميل بيانات الرولات والبكر','err');}
       };
      
@@ -183,8 +179,8 @@
  const all = await global.DB.getAll('transactions');
  return (all || []).filter((r) => (Number(r.outQty) || 0) > 0
  && String(r.date || '') >= from && String(r.date || '') <= to
- && Number(r.gsm) === Number(g)
- && norm(App.productFamily(r.quality || '')) === norm(q));
+ && (!g || Number(r.gsm) === Number(g))
+ && (!q || norm(App.productFamily(r.quality || '')) === norm(q)));
  };
  const vouchersOf = (rows, lo, hi) => {
  const map = new Map();
@@ -222,7 +218,7 @@
  const bales = vs.reduce((s, v) => s + v.bales, 0);
  const weight = vs.reduce((s, v) => s + v.weight, 0);
  const noW = vs.reduce((s, v) => s + v.noW, 0);
- box.innerHTML = '<div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>أذون صرفت — ' + esc(q) + ' / ' + fmt(g) + ' جرام</strong><span class="muted">' + fmt(vs.length) + ' إذن · ' + fmt(bales) + ' بكرة</span></div>'
+ box.innerHTML = '<div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>أذون صرفت — ' + (q ? esc(q) : 'كل الأصناف') + ' / ' + (g ? fmt(g) + ' جرام' : 'كل الجرامات') + '</strong><span class="muted">' + fmt(vs.length) + ' إذن · ' + fmt(bales) + ' بكرة</span></div>'
  + (vs.length ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>رقم الإذن</th><th>العميل / الجهة</th><th>التصنيف</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
  + vs.map((v) => '<tr><td data-label="رقم الإذن">' + esc(v.no || '—') + '</td><td data-label="العميل / الجهة">' + esc(v.customer || '') + '</td><td data-label="التصنيف">' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td><td class="num" data-label="عدد البكر"><strong>' + fmt(v.bales) + '</strong></td><td class="num" data-label="الوزن (كجم)">' + (v.weight ? fmt(v.weight, 3) : '—') + '</td></tr>').join('')
  + '</tbody><tfoot><tr><th colspan="3">الإجمالي</th><th class="num">' + fmt(bales) + '</th><th class="num">' + fmt(weight, 3) + '</th></tr></tfoot></table></div>'
@@ -260,7 +256,12 @@
  if (val !== null && (!Number.isFinite(val) || val < 0)) { UI.toast('وزن غير صالح', 'err'); return; }
  b.disabled = true;
  try {
- await global.TX.updateTransaction(id, { weight: val });
+ const idNum = Number(id);
+ if (!Number.isFinite(idNum)) throw new Error('bad row id');
+ await global.TX.updateTransaction(idNum, { weight: val });
+ const check = await global.DB.get('transactions', idNum);
+ if (!check) throw new Error('row missing');
+ if ((check.weight == null ? null : Number(check.weight)) !== val) throw new Error('weight not written');
  const ok = editors.querySelector('.disp-ok[data-id="' + id + '"]');
  if (ok) ok.textContent = 'تم الحفظ';
  b.disabled = false;
@@ -276,7 +277,7 @@
  if (pb) pb.addEventListener('click', () => {
  const area = box.querySelector('#dp-disp-print-area');
  if (area.parentNode !== document.body) document.body.appendChild(area);
- area.innerHTML = '<h3>أذون صرفت — ' + esc(q) + ' / ' + fmt(g) + ' جرام — ' + UI.fmtDate(from) + ' إلى ' + UI.fmtDate(to) + '</h3>'
+ area.innerHTML = '<h3>أذون صرفت — ' + (q ? esc(q) : 'كل الأصناف') + ' / ' + (g ? fmt(g) + ' جرام' : 'كل الجرامات') + ' — ' + UI.fmtDate(from) + ' إلى ' + UI.fmtDate(to) + '</h3>'
  + vs.map((v) => '<div class="disp-v"><strong>إذن ' + esc(v.no || '—') + '</strong> — ' + esc(v.customer || '') + ' — ' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + ' — ' + UI.fmtDate(v.date)
  + '<table class="data-table"><thead><tr><th>المقاس</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
  + v.lines.map((l) => '<tr><td>' + fmt(l.size) + '</td><td class="num">' + fmt(l.qty) + '</td><td class="num">' + (l.weight == null ? '—' : fmt(l.weight, 3)) + '</td></tr>').join('')
@@ -289,33 +290,39 @@
  return { vouchers: vs.length, bales, weight, noW };
  };
 
- const renderLines=(rows)=>{
+       const renderLines=(rows)=>{
         const direction=host.querySelector('#dp-size-sort')?.value||'asc';
-        rows.sort((a,b)=>(Number(a.size)-Number(b.size))*(direction==='desc'?-1:1));
-        const actualRows=rows.map(x=>`<tr data-line-type="actual">
-          <td><span class="muted small">إنتاج فعلي</span></td>
-          <td data-size="${Number(x.size)||0}"><strong>${fmt(x.size||0)}</strong></td>
+        rows.sort((a,b)=>String(a.quality||'').localeCompare(String(b.quality||''),'ar')||(Number(a.gsm)-Number(b.gsm))||((Number(a.size)-Number(b.size))*(direction==='desc'?-1:1)));
+        const actualRows=rows.map(x=>`<tr data-line-type="actual" data-quality="${esc(x.quality||'')}" data-gsm="${Number(x.gsm)||0}">
+          <td>${esc(x.quality||'—')}</td>
           <td>${fmt(x.gsm||0)}</td>
+          <td data-size="${Number(x.size)||0}"><strong>${fmt(x.size||0)}</strong></td>
           <td><strong data-count="${Number(x.count)||0}">${fmt(x.count||0)}</strong></td>
           <td data-weight="${Number(x.weightKg)||0}">${fmt(x.weightKg||0,2)}</td>
-          <td>—</td>
         </tr>`).join('');
-        const customerRows=currentReservationRows.map((x,i)=>`<tr data-line-type="customer" data-reservation-index="${i}">
-          <td><input class="dp-customer-name" aria-label="اسم العميل" value="${esc(x.customer||'')}" /></td>
-          <td><input class="dp-customer-size" type="number" min="1" step="any" aria-label="المقاس" value="${esc(x.size||'')}" /></td>
-          <td><input class="dp-customer-gsm" type="number" min="1" step="any" aria-label="الجرام" value="${esc(x.gsm||'')}" /></td>
-          <td>—</td><td>—</td>
-          <td><input class="dp-customer-qty" type="number" min="0" step="1" aria-label="عدد البكر المحجوزة" value="${esc(x.qty||0)}" /></td>
-        </tr>`).join('');
-        lines.innerHTML=`<div class="dp-table-wrap"><table class="dp-table"><thead><tr><th>العميل / نوع البيان</th><th>المقاس</th><th>الجرام</th><th>عدد البكر الفعلي</th><th>الوزن (كجم)</th><th>عدد البكر المحجوزة</th></tr></thead><tbody>${actualRows}${customerRows||'<tr><td colspan="6" class="muted">لا توجد حجوزات عملاء مطابقة للفترة والجرام والصنف المحدد.</td></tr>'}</tbody></table></div>
-        <p class="muted small">بيانات الإنتاج الفعلي للقراءة فقط من سجل الرولات والبكر. يمكنك تعديل اسم العميل والمقاس والجرام وعدد البكر المحجوزة داخل تفاصيل العملاء؛ التعديلات تخص التقرير فقط ولا تغيّر الحجوزات الأصلية أو المخزون.</p>`;
+        const tb=rows.reduce((s,x)=>s+(Number(x.count)||0),0);
+        const tw=rows.reduce((s,x)=>s+(Number(x.weightKg)||0),0);
+        lines.innerHTML=`<div class="dp-table-wrap"><table class="dp-table"><thead><tr><th>الصنف</th><th>الجرام</th><th>المقاس</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>${actualRows||'<tr><td colspan="5" class="muted">لا يوجد إنتاج مسجل في هذه الفترة.</td></tr>'}</tbody><tfoot><tr><th colspan="3">إجمالي الإنتاج</th><th class="num">${fmt(tb)}</th><th class="num">${fmt(tw,2)}</th></tr></tfoot></table></div>
+        <p class="muted small">الإنتاج الفعلي من سجل الرولات والبكر — للقراءة فقط، ومجموعه محسوب من الأوزان المسجلة فقط.</p>`;
         lines.dataset.rows=JSON.stringify(rows);
         updateCount();
       };
-      const readLineInputs=()=>{
+      const paintTotals=(prod,disp)=>{
+        let bar=host.querySelector('#dp-totals');
+        if(!bar){
+          bar=document.createElement('div'); bar.id='dp-totals'; bar.className='dp-totals';
+          const lc=host.querySelector('#dp-lines');
+          if(lc&&lc.parentNode) lc.parentNode.insertBefore(bar,lc); else host.appendChild(bar);
+        }
+        const pb=Number(prod&&prod.bales)||0, pw=Number(prod&&prod.weight)||0;
+        const db=Number(disp&&disp.bales)||0, dw=Number(disp&&disp.weight)||0, dnw=Number(disp&&disp.noW)||0;
+        bar.innerHTML='<div class="dp-tot"><span class="muted small">إجمالي الإنتاج</span><strong>'+fmt(pb)+' بكرة</strong><span>'+fmt(pw,2)+' كجم</span></div>'
+          +'<div class="dp-tot"><span class="muted small">إجمالي الصرف</span><strong>'+fmt(db)+' بكرة</strong><span>'+fmt(dw,2)+' كجم</span>'+(dnw?'<span class="muted small">'+fmt(dnw)+' بلا وزن مسجل</span>':'')+'</div>';
+      };
+const readLineInputs=()=>{
         return [...lines.querySelectorAll('tbody tr[data-line-type="actual"]')].map(tr=>({
-          quality:host.querySelector('#dp-quality').value,
-          gsm:Number(host.querySelector('#dp-gsm').value),
+          quality:tr.dataset.quality||'',
+          gsm:Number(tr.dataset.gsm)||0,
           size:Number(tr.querySelector('[data-size]')?.dataset.size)||0,
           customer:'',
           count:Number(tr.querySelector('[data-count]')?.dataset.count)||0,
@@ -350,7 +357,7 @@
       host.querySelector('#dp-back').addEventListener('click',draw);
       host.querySelector('#dp-cancel').addEventListener('click',draw);
       host.querySelector('#dp-form').addEventListener('submit',e=>{
-        e.preventDefault();const q=host.querySelector('#dp-quality').value,g=Number(host.querySelector('#dp-gsm').value);
+        e.preventDefault();const q=host.querySelector('#dp-quality').value,g=Number(host.querySelector('#dp-gsm').value)||0;
         const linesData=readLineInputs().filter(x=>x.size>0);
         if(!linesData.length){UI.toast('أضف مقاسًا واحدًا على الأقل وحدد عدد البكر','err');return;}
         if(linesData.some(x=>!Number.isFinite(x.count)||x.count<0)){UI.toast('راجع أعداد البكر في الجدول','err');return;}
