@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v153-bothprint';
+const CACHE = 'agrima-v154-viewprint';
 
 const PRECACHE = [
   './',
