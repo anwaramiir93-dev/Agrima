@@ -306,7 +306,7 @@
  + '<table class="data-table"><thead><tr><th>العدد</th><th>المقاس</th><th>الجرام</th><th>النوع</th><th>الوزن (كجم)</th></tr></thead><tbody>'
  + v.lines.map((l, li) => '<tr><td class="num">' + fmt(l.qty) + '</td><td class="num">' + fmt(l.size) + '</td><td class="num">' + fmt(l.gsm) + '</td>' + (li === 0 ? '<td rowspan="' + v.lines.length + '">' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td>' : '') + '<td class="num">' + (li === 0 ? (v.weight == null ? '—' : fmt(v.weight, 3)) : '') + '</td></tr>').join('')
  + '</tbody></table></div>').join('')
- + '<p><strong>الإجمالي: ' + fmt(bales) + ' بكرة — ' + fmt(weight, 3) + ' كجم' + (noW ? ' — ' + fmt(noW) + ' بكرة بلا وزن مسجل' : '') + '</strong></p>';
+ + '<p><strong>الإجمالي: ' + fmt(bales) + ' بكرة — ' + fmt(weight, 3) + ' كجم</strong></p>';
  area.style.display = 'block';
  document.body.classList.add('dp-disp-printing');
  setTimeout(() => { global.print(); document.body.classList.remove('dp-disp-printing'); area.style.display = 'none'; }, 80);
