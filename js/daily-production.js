@@ -189,7 +189,7 @@
  const s = String(stored == null ? '' : stored).trim();
  if (s === 'ض' || s === 'غ') return s;
  const n = Number(String(no == null ? '' : no).replace(/[^0-9]/g, ''));
- if (Number.isFinite(n) && n >= 1 && n <= 50) return 'غ';
+ if (Number.isFinite(n) && n > 0) return n <= 50 ? 'غ' : 'ض';
  return s;
  };
  const vouchersOf = (rows, lo, hi) => {
