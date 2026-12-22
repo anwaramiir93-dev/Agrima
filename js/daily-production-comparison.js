@@ -151,9 +151,26 @@
         ${estimatedLines?'<p class="mp-note">تنبيه: وزن '+fmt(estimatedLines)+' سطر صرف غير مسجل كوزن فعلي، وتم تقديره من المقاس والعدد وفق معامل الوزن الحالي.</p>':''}
         <p class="mp-footnote">الإنتاج من البكر المسجلة في إدارة الرولات ضمن تاريخ ونطاق الأكواد المحددين. الصرف من أذون الصرف المعتمدة فقط. التقرير للمتابعة والمقارنة ولا يغيّر أرصدة المخزون.</p>`;
 
+      const headerSub = ['التاريخ: ' + dayLabel, 'نطاق الأكواد: من ' + firstCode + ' إلى ' + lastCode, 'الشركة: ' + App.companyName()];
       lastModel = {
+        prodModel: {
+          title: 'تقرير الإنتاج اليومي',
+          subtitle: headerSub.slice(),
+          summary: ['إجمالي الإنتاج: ' + fmt(productionTons,3) + ' طن (' + fmt(productionBales) + ' بكرة — ' + fmt(productionKg,2) + ' كجم)'],
+          headers: ['الصنف','المقاس','الجرام','عدد البكر','الوزن (كجم)','الإنتاج (طن)','عدد الرولات'],
+          rows: prodRows,
+          totalsRow: ['إجمالي الإنتاج','','',fmt(productionBales),fmt(productionKg,2),fmt(productionTons,3),fmt(selectedRolls.length)]
+        },
+        dispModel: {
+          title: 'تقرير الصرف اليومي',
+          subtitle: headerSub.slice(),
+          summary: ['إجمالي الصرف المعتمد: ' + fmt(shippedTons,3) + ' طن (' + fmt(shippedBales) + ' بكرة — ' + fmt(shippedKg,2) + ' كجم)'],
+          headers: ['الشركة / العميل','الصنف','الجرام','عدد البكر','الوزن (كجم)','الوزن (طن)','مصدر الوزن'],
+          rows: shipRows,
+          totalsRow: ['إجمالي الصرف','','',fmt(shippedBales),fmt(shippedKg,2),fmt(shippedTons,3),'']
+        },
         title: 'تقرير الإنتاج والصرف اليومي',
-        subtitle: ['التاريخ: ' + dayLabel, 'نطاق الأكواد: من ' + firstCode + ' إلى ' + lastCode, 'الشركة: ' + App.companyName()],
+        subtitle: headerSub.slice(),
         summary: [
           'إجمالي الإنتاج: ' + fmt(productionTons,3) + ' طن (' + fmt(productionBales) + ' بكرة)',
           'إجمالي الصرف المعتمد: ' + fmt(shippedTons,3) + ' طن (' + fmt(shippedBales) + ' بكرة)',
@@ -181,7 +198,24 @@
     });
     host.querySelector('#dpc-print').addEventListener('click', () => {
       if (!lastModel) return UI.toast('اعرض التقرير أولاً', 'err');
-      App.printModel(lastModel);
+      if (typeof App.paginateReport !== 'function' || !lastModel.prodModel) { App.printModel(lastModel); return; }
+      let root = document.getElementById('print-root-model');
+      if (!root) { root = document.createElement('div'); root.id = 'print-root-model'; }
+      root.innerHTML = '';
+      App.paginateReport(lastModel.prodModel).forEach((p) => root.appendChild(p));
+      const brk = document.createElement('div');
+      brk.className = 'dpc-page-break';
+      root.appendChild(brk);
+      App.paginateReport(lastModel.dispModel).forEach((p) => root.appendChild(p));
+      if (!root.isConnected) document.body.appendChild(root);
+      document.body.classList.add('model-printing');
+      const done = () => {
+        document.body.classList.remove('model-printing');
+        global.removeEventListener('afterprint', done);
+        setTimeout(() => { root.innerHTML = ''; }, 400);
+      };
+      global.addEventListener('afterprint', done);
+      setTimeout(() => window.print(), 60);
     });
     build(true);
   }
