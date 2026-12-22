@@ -2051,3 +2051,21 @@ body.modal-open { overflow: hidden; }
   .card.filters > .doc-code-range { display: flex !important; width: 100%; gap: 6px; }
   .card.filters > .doc-code-range input { width: auto; min-width: 0; }
 }
+
+/* v116-bothprint — ورقة «عرض وطباعة»: تقرير الصرف ثم تقرير الإنتاج */
+.doc-both-print { display: none; }
+.doc-both-print .dbp-head { text-align: center; margin: 0 0 10px; }
+.doc-both-print .dbp-head h2 { font-size: 15px; margin: 0 0 2px; }
+.doc-both-print .dbp-head h3 { font-size: 13px; margin: 0 0 4px; }
+.doc-both-print .dbp-meta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; font-size: 11px; }
+.doc-both-print .dbp-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 8px; }
+.doc-both-print .dbp-table th, .doc-both-print .dbp-table td { border: 1px solid #888; padding: 3px 6px; text-align: start; }
+.doc-both-print .dbp-table thead th { background: #eee; }
+.doc-both-print .dbp-table tfoot th { background: #f3f3f3; }
+.doc-both-print .dbp-break { break-after: page; page-break-after: always; height: 0; }
+@media print {
+  body.doc-both-printing > *:not(.doc-both-print) { display: none !important; }
+  body.doc-both-printing .doc-both-print { display: block !important; background: #fff !important; color: #000 !important; padding: 0 !important; }
+  body.doc-both-printing .doc-both-print .dbp-table { font-size: 10.5px; }
+  body.doc-both-printing .doc-both-print .dbp-break { break-after: page !important; page-break-after: always !important; display: block !important; }
+}
