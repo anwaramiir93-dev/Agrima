@@ -1971,3 +1971,18 @@ body.modal-open { overflow: hidden; }
  .issue-wgroup .issue-line .line-del { align-self: end; }
  .issue-wgroup .issue-line .line-extra { grid-column: 1 / -1; }
 }
+
+/* ===== v109-filters: شريط فلاتر أذون الصرف على الموبايل ===== */
+@media (max-width: 560px) {
+ .card.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; }
+ .card.filters > #doc-q { order: 1; flex: 1 1 80px; min-width: 0; height: 34px; font-size: 12.5px; }
+ .card.filters > #doc-cls { order: 2; flex: 0 0 82px; width: 82px; min-width: 0; height: 34px; font-size: 11px; padding: 0 2px; }
+ .card.filters > #doc-status { order: 3; flex: 0 0 78px; width: 78px; min-width: 0; height: 34px; font-size: 11px; padding: 0 2px; }
+ .card.filters > #doc-clear { order: 4; flex: 0 0 auto; min-width: 0; height: 34px; font-size: 11px; padding: 0 5px; }
+ .card.filters > .doc-day-controls { order: 5; flex: 0 0 100%; display: flex !important; align-items: center; gap: 5px; flex-wrap: nowrap; min-width: 0; }
+ .card.filters > .doc-day-controls::before { content: "《التاريخ》"; font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
+ .card.filters > .doc-day-controls #doc-day { flex: 1 1 80px; min-width: 0; height: 34px; font-size: 12px; }
+ .card.filters > .doc-day-controls #doc-view-toggle { flex: 0 0 auto; min-width: 0; height: 34px; font-size: 10.5px; padding: 0 5px; }
+ .card.filters > #doc-sort { order: 6; flex: 1 1 46%; height: 34px; font-size: 11px; }
+ .card.filters > #doc-from, .card.filters > #doc-to { order: 7; flex: 1 1 46%; height: 34px; font-size: 12px; }
+}
