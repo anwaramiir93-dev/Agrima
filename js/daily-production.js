@@ -144,6 +144,7 @@
       };
       let fillRequest=0;
       let currentReservationRows=[];
+      let lastProdTotals={bales:0,weight:0};
       const fill=async()=>{
         const request=++fillRequest;
         const q=host.querySelector('#dp-quality').value,g=Number(host.querySelector('#dp-gsm').value);
@@ -169,8 +170,9 @@
           renderLines(rows);
           const hint=host.querySelector('#dp-source-summary');
           if(hint)hint.textContent='كل ما حدث في اليوم: '+fmt(matches.length)+' بكرة إنتاج بوزن '+fmt(actualWeight,2)+' كجم'+(q||g?' — مقيد بالفلتر':' — اليوم كله بدون فلتر')+'.';
+          lastProdTotals={bales:matches.length,weight:actualWeight};
           const dispRes=await paintDispensed(q,g,from,to).catch((e)=>{console.warn('dispensed section',e);return null;});
-          paintTotals({bales:matches.length,weight:actualWeight},dispRes);
+          paintTotals(lastProdTotals,dispRes);
         }catch(error){console.warn('تعذر قراءة الإنتاج المسجل من الرولات والبكر',error);UI.toast('تعذر تحميل بيانات الرولات والبكر','err');}
       };
      
@@ -267,9 +269,12 @@
  b.disabled = false;
  UI.toast('تم حفظ الوزن', 'ok');
  const openNo = String(b.closest('.disp-edit').dataset.no || '');
- await paintDispensed(q, g, from, to);
+ const fresh = await paintDispensed(q, g, from, to);
+ paintTotals(lastProdTotals, fresh);
  const again = box.querySelector('.disp-edit[data-no="' + openNo + '"]');
  if (again) again.style.display = 'block';
+ const ok2 = box.querySelector('.disp-ok[data-id="' + id + '"]');
+ if (ok2) ok2.textContent = 'تم الحفظ';
  } catch (e) { b.disabled = false; UI.toast('تعذر حفظ الوزن', 'err'); console.warn('weight save', e); }
  }));
 
