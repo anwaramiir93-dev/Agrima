@@ -196,7 +196,7 @@
  const w = Number(r.weight);
  v.bales += qty;
  if (Number.isFinite(w) && w > 0) v.weight += w; else v.noW += qty;
- v.lines.push({ size: Number(r.size) || 0, qty, weight: Number.isFinite(w) && w > 0 ? w : null });
+ v.lines.push({ id: r.id, size: Number(r.size) || 0, qty, weight: Number.isFinite(w) && w > 0 ? w : null });
  }
  let list = [...map.values()];
  if (lo !== null && lo !== undefined && lo !== '' && Number.isFinite(Number(lo))) list = list.filter((v) => (parseInt(v.no, 10) || 0) >= Number(lo));
@@ -229,6 +229,49 @@
  + (noW ? '<p class="muted">' + fmt(noW) + ' بكرة بلا وزن مسجل — غير محسوبة في الإجمالي.</p>' : '')
  : '<p class="muted">لا توجد أذون صرف لهذا الصنف والجرام داخل الفترة.</p>')
  + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-outline" id="dp-disp-print">طباعة بالتفاصيل</button></div><div id="dp-disp-print-area" class="dp-disp-print" style="display:none"></div>';
+
+ /* v4: تعديل وزن كل سطر داخل الإذن — كتابة واحدة لكل سطر عبر TX.updateTransaction */
+ [...box.querySelectorAll('tbody tr')].forEach((tr, i) => {
+ const v = vs[i];
+ if (!v) return;
+ tr.style.cursor = 'pointer';
+ tr.title = 'اضغط لتعديل أوزان هذا الإذن';
+ tr.addEventListener('click', () => {
+ const blk = box.querySelector('.disp-edit[data-no="' + String(v.no).replace(/"/g, '') + '"]');
+ if (blk) blk.style.display = blk.style.display === 'none' ? 'block' : 'none';
+ });
+ });
+ const editors = document.createElement('div');
+ editors.innerHTML = vs.map((v) => '<div class="disp-edit" data-no="' + esc(String(v.no || '')) + '" style="display:none;margin:6px 0 10px;border-top:1px dashed var(--line);padding-top:6px"><div class="muted" style="margin-bottom:4px">أوزان الإذن ' + esc(v.no || '—') + ' — ' + esc(v.customer || '') + '</div><table class="data-table"><thead><tr><th>المقاس</th><th>عدد البكر</th><th>الوزن (كجم)</th><th></th></tr></thead><tbody>'
+ + v.lines.map((l) => '<tr><td data-label="المقاس">' + fmt(l.size) + '</td><td class="num" data-label="عدد البكر">' + fmt(l.qty) + '</td><td data-label="الوزن (كجم)"><input class="disp-w" data-id="' + esc(String(l.id)) + '" type="number" inputmode="decimal" step="0.001" min="0" value="' + (l.weight == null ? '' : l.weight) + '" style="width:130px;font-size:16px;padding:6px"></td><td><button type="button" class="btn btn-primary disp-save" data-id="' + esc(String(l.id)) + '">حفظ</button> <button type="button" class="btn btn-ghost disp-cancel" data-id="' + esc(String(l.id)) + '" data-orig="' + (l.weight == null ? '' : l.weight) + '">إلغاء</button> <span class="disp-ok" data-id="' + esc(String(l.id)) + '" style="font-size:11px;color:#0a7a55"></span></td></tr>').join('')
+ + '</tbody></table></div>').join('');
+ const printWrap = box.querySelector('#dp-disp-print');
+ if (printWrap && printWrap.parentNode) box.insertBefore(editors, printWrap.parentNode); else box.appendChild(editors);
+ editors.querySelectorAll('.disp-cancel').forEach((b) => b.addEventListener('click', () => {
+ const inp = editors.querySelector('.disp-w[data-id="' + b.dataset.id + '"]');
+ if (inp) inp.value = b.dataset.orig;
+ }));
+ editors.querySelectorAll('.disp-save').forEach((b) => b.addEventListener('click', async () => {
+ const id = b.dataset.id;
+ const inp = editors.querySelector('.disp-w[data-id="' + id + '"]');
+ if (!inp) return;
+ const raw = String(inp.value).trim();
+ const val = raw === '' ? null : Number(raw);
+ if (val !== null && (!Number.isFinite(val) || val < 0)) { UI.toast('وزن غير صالح', 'err'); return; }
+ b.disabled = true;
+ try {
+ await global.TX.updateTransaction(id, { weight: val });
+ const ok = editors.querySelector('.disp-ok[data-id="' + id + '"]');
+ if (ok) ok.textContent = 'تم الحفظ';
+ b.disabled = false;
+ UI.toast('تم حفظ الوزن', 'ok');
+ const openNo = String(b.closest('.disp-edit').dataset.no || '');
+ await paintDispensed(q, g, from, to);
+ const again = box.querySelector('.disp-edit[data-no="' + openNo + '"]');
+ if (again) again.style.display = 'block';
+ } catch (e) { b.disabled = false; UI.toast('تعذر حفظ الوزن', 'err'); console.warn('weight save', e); }
+ }));
+
  const pb = box.querySelector('#dp-disp-print');
  if (pb) pb.addEventListener('click', () => {
  const area = box.querySelector('#dp-disp-print-area');
