@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v155-noqg';
+const CACHE = 'agrima-v157-datelabel';
 
 const PRECACHE = [
   './',
