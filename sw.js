@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v142-allday';
+const CACHE = 'agrima-v143-edittotals';
 
 const PRECACHE = [
   './',
