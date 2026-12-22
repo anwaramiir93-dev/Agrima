@@ -1986,3 +1986,9 @@ body.modal-open { overflow: hidden; }
  .card.filters > #doc-sort { order: 6; flex: 1 1 46%; height: 34px; font-size: 11px; }
  .card.filters > #doc-from, .card.filters > #doc-to { order: 7; flex: 1 1 46%; height: 34px; font-size: 12px; }
 }
+
+/* ===== v110-filters2: التاريخ يأخذ بقية السطر في شريط الفلاتر ===== */
+@media (max-width: 560px) {
+ .card.filters > .doc-day-controls #doc-day { flex: 1 1 120px; }
+ .card.filters > .doc-day-controls #doc-view-toggle { margin-inline-start: 0; }
+}
