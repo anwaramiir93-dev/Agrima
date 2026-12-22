@@ -84,30 +84,28 @@
       const vouchers = typeof App.collectIssueDocs === 'function'
         ? App.collectIssueDocs(App.state.transactions || []) : [];
       const shippedMap = new Map();
-      let shippedKg = 0, shippedBales = 0, estimatedLines = 0;
+      let shippedKg = 0, shippedBales = 0, estimatedLines = 0, weightlessBales = 0;
       vouchers.filter(v => v.status === 'approved' && String(v.date || '').slice(0, 10) === date).forEach(v => {
         const lines = (v.lines || []).filter(l => (Number(l.qty) || 0) > 0);
+        /* قاعدة المستخدم: الإجمالي بالأوزان المسجلة فقط. الوزن التقديري يظهر
+           كملاحظة على السطر ولا يدخل في أي مجموع. */
         const raw = lines.map(line => {
-          const exact = line.weightKg != null && Number.isFinite(Number(line.weightKg));
-          const kg = exact ? Number(line.weightKg) :
-            global.CALC.productWeight(line.size, line.qty, App.state.settings.weightFactor);
-          return { line, kg: Math.max(0, kg), exact };
+          const exact = line.weightKg != null && Number.isFinite(Number(line.weightKg)) && Number(line.weightKg) > 0;
+          const est = Math.max(0, Number(global.CALC.productWeight(line.size, line.qty, App.state.settings.weightFactor)) || 0);
+          return { line, kg: exact ? Math.max(0, Number(line.weightKg)) : 0, est, exact };
         });
-        const rawTotal = raw.reduce((sum, x) => sum + x.kg, 0);
-        const snapshotTotal = v.totalWeightKg != null && Number.isFinite(Number(v.totalWeightKg))
-          ? Number(v.totalWeightKg) : null;
-        const factor = snapshotTotal != null && rawTotal > 0 ? snapshotTotal / rawTotal : 1;
         raw.forEach(x => {
-          const line = x.line, kg = x.kg * factor, qty = Number(line.qty) || 0;
-          if (!x.exact && snapshotTotal == null) estimatedLines++;
+          const line = x.line, kg = x.kg, qty = Number(line.qty) || 0;
+          if (!x.exact) { estimatedLines++; weightlessBales += qty; }
           const quality = App.productFamily(line.quality || '');
           const gsm = Number(line.gsm) || 0;
           const customer = App.canonicalCustomer(v.customer || '') || 'غير محدد';
           const k = key(customer, quality, gsm);
-          if (!shippedMap.has(k)) shippedMap.set(k, { customer, quality, gsm, bales: 0, kg: 0, estimated: false });
+          if (!shippedMap.has(k)) shippedMap.set(k, { customer, quality, gsm, bales: 0, kg: 0, est: 0, estimated: false });
           const row = shippedMap.get(k);
           row.bales += qty; row.kg += kg;
-          row.estimated = row.estimated || (!x.exact && snapshotTotal == null);
+          if (!x.exact) row.est += x.est;
+          row.estimated = row.estimated || !x.exact;
           shippedKg += kg; shippedBales += qty;
         });
       });
@@ -122,12 +120,13 @@
       const dayLabel = UI.fmtDate(date);
       const firstCode = fromCodeInput.value || '—', lastCode = toCodeInput.value || '—';
       const prodRows = byProduct.map(x => [x.quality, fmt(x.size), fmt(x.gsm), fmt(x.bales), fmt(x.kg, 2), fmt(ton(x.kg), 3), fmt(x.rolls.size)]);
-      const shipRows = byCustomer.map(x => [x.customer, x.quality, fmt(x.gsm), fmt(x.bales), fmt(x.kg, 2), fmt(ton(x.kg), 3), x.estimated ? 'تقديري' : 'فعلي']);
+      const shipRows = byCustomer.map(x => [x.customer, x.quality, fmt(x.gsm), fmt(x.bales), fmt(x.kg, 2), fmt(ton(x.kg), 3),
+        x.estimated ? ('تقديري غير محسوب' + (x.est > 0 ? ' (≈ ' + fmt(x.est, 2) + ' كجم)' : '')) : 'فعلي']);
 
       content.innerHTML = `
         <div class="mp-summary-grid">
           <div class="mp-stat"><span>إجمالي الإنتاج الفعلي</span><strong>${fmt(productionTons,3)} <small>طن</small></strong><em>${fmt(productionBales)} بكرة · ${fmt(productionKg,2)} كجم</em></div>
-          <div class="mp-stat"><span>إجمالي الصرف المعتمد</span><strong>${fmt(shippedTons,3)} <small>طن</small></strong><em>${fmt(shippedBales)} بكرة · ${fmt(shippedKg,2)} كجم</em></div>
+          <div class="mp-stat"><span>إجمالي الصرف المعتمد (أوزان مسجلة)</span><strong>${fmt(shippedTons,3)} <small>طن</small></strong><em>${fmt(shippedBales)} بكرة · ${fmt(shippedKg,2)} كجم${weightlessBales?' · '+fmt(weightlessBales)+' بكرة بلا وزن مسجل':''}</em></div>
           <div class="mp-stat"><span>الفرق بين الإنتاج والصرف</span><strong>${fmt(differenceTons,3)} <small>طن</small></strong><em>${fmt(differenceKg,2)} كجم · إنتاج اليوم − صرف اليوم</em></div>
           <div class="mp-stat"><span>نسبة الصرف إلى الإنتاج</span><strong>${fmt(dispatchRate,1)}%</strong><em>على أساس الأوزان المسجلة</em></div>
         </div>
@@ -142,13 +141,13 @@
           <div class="mp-section-head"><h3>الصرف حسب الشركة / العميل</h3><span>أذون الصرف المعتمدة بتاريخ اليوم</span></div>
           <div class="table-wrap"><table><thead><tr><th>الشركة / العميل</th><th>الصنف</th><th>الجرام</th><th>عدد البكر</th><th>الوزن (كجم)</th><th>الوزن (طن)</th><th>مصدر الوزن</th></tr></thead>
           <tbody>${shipRows.length?shipRows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="7" class="muted">لا توجد أذون صرف معتمدة في هذا اليوم</td></tr>'}</tbody>
-          <tfoot><tr><th colspan="3">إجمالي الصرف</th><th>${fmt(shippedBales)}</th><th>${fmt(shippedKg,2)}</th><th>${fmt(shippedTons,3)}</th><th></th></tr></tfoot></table></div>
+          <tfoot><tr><th colspan="3">إجمالي الصرف (مسجل)</th><th>${fmt(shippedBales)}</th><th>${fmt(shippedKg,2)}</th><th>${fmt(shippedTons,3)}</th><th>${weightlessBales?fmt(weightlessBales)+' بلا وزن':''}</th></tr></tfoot></table></div>
         </div>
         <div class="card mp-section dpc-difference">
           <div class="mp-section-head"><h3>ملخص الفرق اليومي</h3><span>الإنتاج الفعلي ناقص الصرف المعتمد</span></div>
           <div class="dpc-diff-grid"><div><span>إنتاج اليوم</span><strong>${fmt(productionTons,3)} طن</strong></div><div><span>صرف اليوم</span><strong>${fmt(shippedTons,3)} طن</strong></div><div><span>الفرق</span><strong>${fmt(differenceTons,3)} طن</strong></div><div><span>الفرق بالكيلوجرام</span><strong>${fmt(differenceKg,2)} كجم</strong></div></div>
         </div>
-        ${estimatedLines?'<p class="mp-note">تنبيه: وزن '+fmt(estimatedLines)+' سطر صرف غير مسجل كوزن فعلي، وتم تقديره من المقاس والعدد وفق معامل الوزن الحالي.</p>':''}
+        ${weightlessBales?'<p class="mp-note">'+fmt(weightlessBales)+' بكرة بلا وزن مسجل ('+fmt(estimatedLines)+' سطر) — غير محسوبة في إجمالي الصرف. عمود «مصدر الوزن» يبيّن الوزن التقديري للمعلومة فقط.</p>':''}
         <p class="mp-footnote">الإنتاج من البكر المسجلة في إدارة الرولات ضمن تاريخ ونطاق الأكواد المحددين. الصرف من أذون الصرف المعتمدة فقط. التقرير للمتابعة والمقارنة ولا يغيّر أرصدة المخزون.</p>`;
 
       const headerSub = ['التاريخ: ' + dayLabel, 'نطاق الأكواد: من ' + firstCode + ' إلى ' + lastCode, 'الشركة: ' + App.companyName()];
@@ -164,10 +163,10 @@
         dispModel: {
           title: 'تقرير الصرف اليومي',
           subtitle: headerSub.slice(),
-          summary: ['إجمالي الصرف المعتمد: ' + fmt(shippedTons,3) + ' طن (' + fmt(shippedBales) + ' بكرة — ' + fmt(shippedKg,2) + ' كجم)'],
+          summary: ['إجمالي الصرف المعتمد (أوزان مسجلة): ' + fmt(shippedTons,3) + ' طن (' + fmt(shippedBales) + ' بكرة — ' + fmt(shippedKg,2) + ' كجم)' + (weightlessBales ? ' — ' + fmt(weightlessBales) + ' بكرة بلا وزن مسجل' : '')],
           headers: ['الشركة / العميل','الصنف','الجرام','عدد البكر','الوزن (كجم)','الوزن (طن)','مصدر الوزن'],
           rows: shipRows,
-          totalsRow: ['إجمالي الصرف','','',fmt(shippedBales),fmt(shippedKg,2),fmt(shippedTons,3),'']
+          totalsRow: ['إجمالي الصرف','','',fmt(shippedBales),fmt(shippedKg,2),fmt(shippedTons,3),weightlessBales ? fmt(weightlessBales) + ' بلا وزن' : '']
         },
         title: 'تقرير الإنتاج والصرف اليومي',
         subtitle: headerSub.slice(),
@@ -180,7 +179,7 @@
         headers: ['النوع','الشركة / الصنف','المقاس / الجرام','عدد البكر','الوزن (طن)','ملاحظات'],
         rows: [
           ...byProduct.map(x => ['إنتاج', x.quality, fmt(x.size) + ' / ' + fmt(x.gsm), fmt(x.bales), fmt(ton(x.kg),3), fmt(x.rolls.size) + ' رول']),
-          ...byCustomer.map(x => ['صرف', x.customer + ' — ' + x.quality, fmt(x.gsm), fmt(x.bales), fmt(ton(x.kg),3), x.estimated ? 'وزن تقديري' : 'وزن فعلي'])
+          ...byCustomer.map(x => ['صرف', x.customer + ' — ' + x.quality, fmt(x.gsm), fmt(x.bales), fmt(ton(x.kg),3), x.estimated ? 'تقديري غير محسوب' : 'وزن فعلي'])
         ],
         totalsRow: ['الإجمالي', '', '', fmt(productionBales) + ' إنتاج / ' + fmt(shippedBales) + ' صرف', fmt(productionTons,3) + ' / ' + fmt(shippedTons,3), 'طن إنتاج / طن صرف']
       };
