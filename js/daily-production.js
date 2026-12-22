@@ -195,7 +195,7 @@
  const vouchersOf = (rows, lo, hi) => {
  const map = new Map();
  for (const r of rows) {
- const k = [String(r.permitNo || '').trim(), r.settlement || '', norm(r.customer || ''), String(r.date || '')].join('|');
+ const k = [String(r.permitNo || '').trim(), deriveCls(r.permitNo, r.settlement), norm(r.customer || ''), String(r.date || '')].join('|');
  if (!map.has(k)) map.set(k, { no: String(r.permitNo || '').trim(), cls: deriveCls(r.permitNo, r.settlement), customer: r.customer || '', date: r.date, bales: 0, weight: 0, noW: 0, lines: [] });
  const v = map.get(k);
  const qty = Number(r.outQty) || 0;
