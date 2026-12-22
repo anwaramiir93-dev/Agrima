@@ -2004,3 +2004,14 @@ body.modal-open { overflow: hidden; }
  body.dp-printing .dp-disp-print thead { display: table-header-group !important; }
  body.dp-printing .dp-disp-print th, body.dp-printing .dp-disp-print td { display: table-cell !important; }
 }
+
+/* v112-dptotals — two separate totals (إنتاج / صرف) above the report tables */
+.dp-totals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+.dp-tot{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card,#fff)}
+.dp-tot strong{font-size:1.05rem;font-weight:800}
+.dp-tot span{font-size:.85rem}
+@media (max-width:560px){
+  .dp-totals{grid-template-columns:1fr}
+  .dp-tot{padding:8px 10px}
+  .dp-tot strong{font-size:1rem}
+}
