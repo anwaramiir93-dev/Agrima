@@ -254,7 +254,7 @@
         case 0: return d.permitNo || '—';
         case 1: return d.customer || '';
         case 2: return d.date || '';
-        case 3: return (d.cls && CLS_LABEL[d.cls]) || '—';
+        case 3: { const cc = deriveCls(d.permitNo, d.cls); return (cc && CLS_LABEL[cc]) || '—'; }
         case 4: return d.kind === 'permit' ? (d.status === 'draft' ? 'مسودة — غير معتمدة' : 'معتمد') : 'مستورد';
         case 5: return String(d.totalRolls || 0);
         case 6: return d.totalWeightKg == null ? 'تقديري' : String(d.totalWeightKg);
@@ -291,7 +291,7 @@
       const sort = host.querySelector('#doc-sort').value;
       allDocs = App.collectVouchers(App.state.transactions, App.state.permits).filter((d) =>
         (!from || d.date >= from) && (!to || d.date <= to) &&
-        (!cls || d.cls === cls) &&
+        (!cls || deriveCls(d.permitNo, d.cls) === cls) &&
         (!status || d.status === status) &&
         (!q || String(d.permitNo || '').toLowerCase().includes(q) || String(d.customer || '').toLowerCase().includes(q)));
       docs = applyColumnFilter(allDocs);
@@ -431,7 +431,7 @@
           ${d.multiDate ? `<span class="badge badge-multi" title="${ar() ? 'الإذن له أكثر من تاريخ — المعتمد الأحدث' : ''}">${ar() ? 'أحدث تاريخ' : 'latest date'}</span>` : ''}</td>
         <td data-label="${t('customer')}">${esc(d.customer || '')} ${conflictBadge(d)}</td>
         <td data-label="${t('date')}">${fmtDate(d.date)}</td>
-        <td data-label="${t('classification')}">${clsBadge(d.cls)}</td>
+        <td data-label="${t('classification')}">${clsBadge(deriveCls(d.permitNo, d.cls))}</td>
         <td data-label="${ar() ? 'الحالة' : 'Status'}">${d.kind === 'permit' ? statusBadge(d.status) : `<span class="badge badge-imported">${ar() ? 'مستورد' : 'imported'}</span>`}</td>
         <td class="num" data-label="${t('totalRolls')}"><strong>${fmtNum(d.totalRolls)}</strong></td>
         <td class="num" data-label="${t('voucherWeight')}">${weightCell}</td>
@@ -499,7 +499,7 @@
       const rows = [];
       for (const d of docs) {
         for (const l of d.lines) {
-          rows.push([d.permitNo || '', d.customer, d.date, (d.cls && CLS_LABEL[d.cls]) || '',
+          rows.push([d.permitNo || '', d.customer, d.date, (CLS_LABEL[deriveCls(d.permitNo, d.cls)] || ''),
             d.status === 'draft' ? (ar() ? 'مسودة' : 'draft') : (d.kind === 'permit' ? (ar() ? 'معتمد' : 'approved') : (ar() ? 'مستورد' : 'imported')),
             l.family, l.gsm == null ? '' : l.gsm, l.size, l.qty,
             l.weightKg != null ? l.weightKg : '']);
@@ -1112,7 +1112,7 @@
           <div class="rp-head">
             <div class="rp-co">${esc(company)}</div>
             <div class="rp-title">${ar() ? 'إذن صرف مخزني' : 'Stock Issue Voucher'}</div>
-            <div class="rp-sub"><div>${t('docNo')}: <strong>${esc(d.permitNo || '—')}</strong> — ${t('classification')}: <strong>${(d.cls && CLS_LABEL[d.cls]) || '—'}</strong> — ${ar() ? 'الحالة' : 'Status'}: <strong>${isDraft ? (ar() ? 'مسودة' : 'DRAFT') : (d.kind === 'permit' ? (ar() ? 'معتمد' : 'APPROVED') : (ar() ? 'مستورد' : 'IMPORTED'))}</strong></div></div>
+            <div class="rp-sub"><div>${t('docNo')}: <strong>${esc(d.permitNo || '—')}</strong> — ${t('classification')}: <strong>${(CLS_LABEL[deriveCls(d.permitNo, d.cls)] || '—')}</strong> — ${ar() ? 'الحالة' : 'Status'}: <strong>${isDraft ? (ar() ? 'مسودة' : 'DRAFT') : (d.kind === 'permit' ? (ar() ? 'معتمد' : 'APPROVED') : (ar() ? 'مستورد' : 'IMPORTED'))}</strong></div></div>
           </div>
           <table class="doc-meta">
             <tbody><tr>
