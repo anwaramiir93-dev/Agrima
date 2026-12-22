@@ -184,15 +184,7 @@
       if (!byKey.has(k)) byKey.set(k, new Set());
       byKey.get(k).add(v.customer);
     }
-    for (const v of out) {
-      if (!v.permitNo) continue;
-      const k = (v.cls || '') + '|' + String(v.permitNo).trim();
-      const custs = byKey.get(k);
-      if (custs && custs.size > 1) {
-        v.customerConflict = true;
-        v.conflictCustomers = [...custs].filter((c) => c !== v.customer).sort((a, b) => a.localeCompare(b, 'ar'));
-      }
-    }
+    /* v73: حُذف علم تعارض العميل الميت — لا شيء يعرضه بعد إزالة الشارة. */
     return out;
   }
   App.collectVouchers = collectVouchers;
