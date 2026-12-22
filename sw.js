@@ -6,14 +6,14 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v132-line2';
+const CACHE = 'agrima-v134-desk';
 
 const PRECACHE = [
   './',
   './index.html',
   './manifest.json',
   './assets/icons/amirix-mark.svg',
-  './css/style.css?v=v107-wgline2',
+  './css/style.css?v=v108-desk',
   './js/customer-profiles.js',
   './css/print.css?v=v51-printfill',
   './css/ui-system.css?v=v13-dashstack',
@@ -38,7 +38,7 @@ const PRECACHE = [
   './js/inventory.js?v=v57-products',
   './js/quality-issues.js',
   './js/monthly-loading.js?v=v57-products',
-  './js/issuedocs.js?v=v67-labels',
+  './js/issuedocs.js?v=v68-btns',
   './js/reservations.js?v=v57-products',
   './js/daily-production.js',
   './js/monthly-production.js',
