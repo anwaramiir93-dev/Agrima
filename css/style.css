@@ -1999,10 +1999,10 @@ body.modal-open { overflow: hidden; }
 .dp-disp-print .disp-v { margin: 0 0 10px; page-break-inside: avoid; }
 .dp-disp-print .data-table { width: 100%; font-size: 11px; }
 @media print {
- body.dp-printing > *:not(.dp-disp-print) { display: none !important; }
- body.dp-printing .dp-disp-print { display: block !important; }
- body.dp-printing .dp-disp-print thead { display: table-header-group !important; }
- body.dp-printing .dp-disp-print th, body.dp-printing .dp-disp-print td { display: table-cell !important; }
+ body.dp-disp-printing > *:not(.dp-disp-print) { display: none !important; }
+ body.dp-disp-printing .dp-disp-print { display: block !important; }
+ body.dp-disp-printing .dp-disp-print thead { display: table-header-group !important; }
+ body.dp-disp-printing .dp-disp-print th, body.dp-disp-printing .dp-disp-print td { display: table-cell !important; }
 }
 
 /* v112-dptotals — two separate totals (إنتاج / صرف) above the report tables */
@@ -2014,4 +2014,31 @@ body.modal-open { overflow: hidden; }
   .dp-totals{grid-template-columns:1fr}
   .dp-tot{padding:8px 10px}
   .dp-tot strong{font-size:1rem}
+}
+
+/* v113-dayprint — طباعة تقرير اليوم كاملًا (الإنتاج + الإجماليات + أذون الصرفت) */
+.dp-day-print { display: none; }
+@media print {
+  body.dp-day-printing > *:not(.dp-day-print) { display: none !important; }
+  body.dp-day-printing .dp-day-print { display: block !important; background: #fff !important; color: #000 !important; }
+  body.dp-day-printing .dp-day-print h3 { font-size: 14px; margin: 0 0 10px; }
+  body.dp-day-printing .dp-day-print h4 { font-size: 12px; margin: 14px 0 6px; }
+  body.dp-day-printing .dp-day-print .dp-totals { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+  body.dp-day-printing .dp-day-print .dp-tot { border: 1px solid #555 !important; background: #fff !important; color: #000 !important; }
+  body.dp-day-printing .dp-day-print table { width: 100% !important; min-width: 0 !important; border-collapse: collapse !important; font-size: 11px !important; }
+  body.dp-day-printing .dp-day-print th,
+  body.dp-day-printing .dp-day-print td { display: table-cell !important; border: 1px solid #888 !important; padding: 3px 6px !important; color: #000 !important; }
+  body.dp-day-printing .dp-day-print thead { display: table-header-group !important; }
+  body.dp-day-printing .dp-day-print th { background: #eee !important; }
+  body.dp-day-printing .dp-day-print .table-wrap,
+  body.dp-day-printing .dp-day-print .dp-table-wrap { overflow: visible !important; border: 0 !important; }
+  body.dp-day-printing .dp-day-print .disp-edit,
+  body.dp-day-printing .dp-day-print button,
+  body.dp-day-printing .dp-day-print input { display: none !important; }
+}
+
+/* v114-cmpprint — مقارنة الإنتاج والصرف: صفحة للإنتاج وصفحة للصرف */
+.dpc-page-break { break-after: page; page-break-after: always; height: 0; }
+@media print {
+  .dpc-page-break { break-after: page !important; page-break-after: always !important; display: block !important; height: 0 !important; }
 }
