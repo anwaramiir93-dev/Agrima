@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v150-clsonce';
+const CACHE = 'agrima-v151-recorded';
 
 const PRECACHE = [
   './',
