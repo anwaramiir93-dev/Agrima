@@ -200,8 +200,7 @@
   const statusBadge = (st) => st === 'draft'
     ? `<span class="badge badge-draft">${ar() ? 'مسودة — غير معتمدة' : 'draft'}</span>`
     : `<span class="badge badge-approved">${ar() ? 'معتمد' : 'approved'}</span>`;
-  const conflictBadge = (v) => !v.customerConflict ? '' :
-    `<span class="badge badge-conflict" title="${ar() ? 'نفس الرقم مستخدم لعملاء آخرين — للمراجعة، لا دمج تلقائي' : 'same number used by other customers'}">⚠ ${ar() ? 'تعارض عميل' : 'customer conflict'}</span>`;
+  const conflictBadge = (v) => false ? '' : '';
 
   /* ================= أذون الصرف — list page ================= */
   function renderIssuedocs(host) {
