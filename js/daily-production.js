@@ -99,7 +99,8 @@
         </div>
         <div class="card-head-row"><strong>تفاصيل المقاسات والعملاء</strong><div class="dp-toolbar">
           <label class="dp-sort-control"><span>ترتيب المقاس</span><select id="dp-size-sort" aria-label="ترتيب المقاس"><option value="asc">من الأصغر إلى الأكبر ↑</option><option value="desc">من الأكبر إلى الأصغر ↓</option></select></label>
-          <button type="button" class="btn btn-ghost btn-sm" id="dp-refresh">تحديث من الرولات والبكر</button></div></div>
+          <button type="button" class="btn btn-ghost btn-sm" id="dp-refresh">تحديث من الرولات والبكر</button>
+          <button type="button" class="btn btn-primary btn-sm" id="dp-day-print">طباعة التقرير</button></div></div>
         <div id="dp-source-summary" class="muted small" style="margin:8px 0">يتم جلب الإنتاج الفعلي من تسجيل الرولات والبكر.</div><div id="dp-lines"></div>
 <div class="dp-total-box"><div><span class="muted small">إجمالي عدد البكر (تلقائي)</span><strong id="dp-count">0</strong></div>
           <label class="field"><span>إجمالي الإنتاج بالطن (محسوب من أوزان البكر)</span><input type="number" min="0" step="0.001" id="dp-total" required readonly value="${esc(old?old.totalProduction:'')}"></label></div>
@@ -289,8 +290,8 @@
  + '</tbody></table></div>').join('')
  + '<p><strong>الإجمالي: ' + fmt(bales) + ' بكرة — ' + fmt(weight, 3) + ' كجم' + (noW ? ' — ' + fmt(noW) + ' بكرة بلا وزن مسجل' : '') + '</strong></p>';
  area.style.display = 'block';
- document.body.classList.add('dp-printing');
- setTimeout(() => { global.print(); document.body.classList.remove('dp-printing'); area.style.display = 'none'; }, 80);
+ document.body.classList.add('dp-disp-printing');
+ setTimeout(() => { global.print(); document.body.classList.remove('dp-disp-printing'); area.style.display = 'none'; }, 80);
  });
  return { vouchers: vs.length, bales, weight, noW };
  };
@@ -359,6 +360,29 @@ const readLineInputs=()=>{
       host.querySelector('#dp-size-sort').addEventListener('change',()=>renderLines(readLineInputs()));
       host.querySelector('#dp-gsm').addEventListener('input',fill);
       host.querySelector('#dp-refresh').addEventListener('click',()=>{syncProductionCodeRange();fill();});
+      const dayPrint=host.querySelector('#dp-day-print');
+      if(dayPrint) dayPrint.addEventListener('click',()=>{
+        const from=host.querySelector('#dp-from-date').value, to=host.querySelector('#dp-to-date').value;
+        const q=host.querySelector('#dp-quality').value, g=host.querySelector('#dp-gsm').value;
+        const totals=host.querySelector('#dp-totals');
+        const linesTbl=host.querySelector('#dp-lines table');
+        const disp=host.querySelector('#dp-dispensed');
+        let box=document.querySelector('.dp-day-print');
+        if(!box){ box=document.createElement('div'); box.className='dp-day-print'; document.body.appendChild(box); }
+        const head='<h3>تقرير الإنتاج اليومي — '+UI.fmtDate(from)+(from===to?'':' إلى '+UI.fmtDate(to))+'</h3>'
+          +'<div style="font-size:11px;margin:0 0 8px">الصنف: '+(q?esc(q):'كل الأصناف')+' — الجرام: '+(g?esc(g):'كل الجرامات')+'</div>';
+        const totalsHtml=totals?'<div>'+totals.innerHTML+'</div>':'';
+        const linesHtml=linesTbl?'<h4>الإنتاج</h4>'+linesTbl.outerHTML:'';
+        let dispHtml='';
+        if(disp){
+          const dTbl=disp.querySelector('table');
+          const dNoW=disp.querySelector('p.muted');
+          dispHtml='<h4>أذون صرفت</h4>'+(dTbl?dTbl.outerHTML:'')+(dNoW?'<p style="font-size:11px">'+esc(dNoW.textContent.trim())+'</p>':'');
+        }
+        box.innerHTML=head+totalsHtml+linesHtml+dispHtml;
+        document.body.classList.add('dp-day-printing');
+        setTimeout(()=>{ global.print(); document.body.classList.remove('dp-day-printing'); }, 120);
+      });
       host.querySelector('#dp-back').addEventListener('click',draw);
       host.querySelector('#dp-cancel').addEventListener('click',draw);
       host.querySelector('#dp-form').addEventListener('submit',e=>{
