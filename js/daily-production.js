@@ -174,9 +174,78 @@
           const reservedCount=reservations.reduce((sum,r)=>sum+(Number(r.qty)||0),0);
           const hint=host.querySelector('#dp-source-summary');
           if(hint)hint.textContent='الإنتاج الفعلي: '+fmt(actualCount)+' بكرة بوزن '+fmt(actualWeight,2)+' كجم. حجوزات العملاء المطابقة للفترة: '+fmt(reservedCount)+' بكرة.';
+ paintDispensed(q,g,from,to).catch((e)=>console.warn('dispensed section',e));
         }catch(error){console.warn('تعذر قراءة الإنتاج المسجل من الرولات والبكر',error);UI.toast('تعذر تحميل بيانات الرولات والبكر','err');}
       };
-      const renderLines=(rows)=>{
+     
+ /* ---- أذون الصرف التي اتصرفت داخل نفس الفترة/الصنف/الجرام (إضافة، لا استبدال) ---- */
+ const dispensedRowsFor = async (q, g, from, to) => {
+ const all = await global.DB.getAll('transactions');
+ return (all || []).filter((r) => (Number(r.outQty) || 0) > 0
+ && String(r.date || '') >= from && String(r.date || '') <= to
+ && Number(r.gsm) === Number(g)
+ && norm(App.productFamily(r.quality || '')) === norm(q));
+ };
+ const vouchersOf = (rows, lo, hi) => {
+ const map = new Map();
+ for (const r of rows) {
+ const k = [String(r.permitNo || '').trim(), r.settlement || '', norm(r.customer || ''), String(r.date || '')].join('|');
+ if (!map.has(k)) map.set(k, { no: String(r.permitNo || '').trim(), cls: r.settlement || '', customer: r.customer || '', date: r.date, bales: 0, weight: 0, noW: 0, lines: [] });
+ const v = map.get(k);
+ const qty = Number(r.outQty) || 0;
+ const w = Number(r.weight);
+ v.bales += qty;
+ if (Number.isFinite(w) && w > 0) v.weight += w; else v.noW += qty;
+ v.lines.push({ size: Number(r.size) || 0, qty, weight: Number.isFinite(w) && w > 0 ? w : null });
+ }
+ let list = [...map.values()];
+ if (lo !== null && lo !== undefined && lo !== '' && Number.isFinite(Number(lo))) list = list.filter((v) => (parseInt(v.no, 10) || 0) >= Number(lo));
+ if (hi !== null && hi !== undefined && hi !== '' && Number.isFinite(Number(hi))) list = list.filter((v) => (parseInt(v.no, 10) || 0) <= Number(hi));
+ list.sort((a, b) => (parseInt(a.no, 10) || 0) - (parseInt(b.no, 10) || 0));
+ return list;
+ };
+ const paintDispensed = async (q, g, from, to) => {
+ let box = host.querySelector('#dp-dispensed');
+ if (!box) {
+ box = document.createElement('div');
+ box.id = 'dp-dispensed';
+ box.className = 'card';
+ const lc = host.querySelector('#dp-lines');
+ const anchorEl = lc ? (lc.closest('.card') || lc) : null;
+ if (anchorEl && anchorEl.parentNode) anchorEl.parentNode.insertBefore(box, anchorEl.nextSibling); else host.appendChild(box);
+ }
+ const codeIn = [...host.querySelectorAll('input')].filter((i) => /code/i.test(i.id || ''));
+ const lo = codeIn[0] ? codeIn[0].value : '';
+ const hi = codeIn[1] ? codeIn[1].value : '';
+ const rows = await dispensedRowsFor(q, g, from, to);
+ const vs = vouchersOf(rows, lo, hi);
+ const bales = vs.reduce((s, v) => s + v.bales, 0);
+ const weight = vs.reduce((s, v) => s + v.weight, 0);
+ const noW = vs.reduce((s, v) => s + v.noW, 0);
+ box.innerHTML = '<div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>أذون صرفت — ' + esc(q) + ' / ' + fmt(g) + ' جرام</strong><span class="muted">' + fmt(vs.length) + ' إذن · ' + fmt(bales) + ' بكرة</span></div>'
+ + (vs.length ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>رقم الإذن</th><th>العميل / الجهة</th><th>التصنيف</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
+ + vs.map((v) => '<tr><td>' + esc(v.no || '—') + '</td><td>' + esc(v.customer || '') + '</td><td>' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td><td class="num"><strong>' + fmt(v.bales) + '</strong></td><td class="num">' + (v.weight ? fmt(v.weight, 3) : '—') + '</td></tr>').join('')
+ + '</tbody><tfoot><tr><th colspan="3">الإجمالي</th><th class="num">' + fmt(bales) + '</th><th class="num">' + fmt(weight, 3) + '</th></tr></tfoot></table></div>'
+ + (noW ? '<p class="muted">' + fmt(noW) + ' بكرة بلا وزن مسجل — غير محسوبة في الإجمالي.</p>' : '')
+ : '<p class="muted">لا توجد أذون صرف لهذا الصنف والجرام داخل الفترة.</p>')
+ + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-outline" id="dp-disp-print">طباعة بالتفاصيل</button></div><div id="dp-disp-print-area" class="dp-disp-print" style="display:none"></div>';
+ const pb = box.querySelector('#dp-disp-print');
+ if (pb) pb.addEventListener('click', () => {
+ const area = box.querySelector('#dp-disp-print-area');
+ area.innerHTML = '<h3>أذون صرفت — ' + esc(q) + ' / ' + fmt(g) + ' جرام — ' + UI.fmtDate(from) + ' إلى ' + UI.fmtDate(to) + '</h3>'
+ + vs.map((v) => '<div class="disp-v"><strong>إذن ' + esc(v.no || '—') + '</strong> — ' + esc(v.customer || '') + ' — ' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + ' — ' + UI.fmtDate(v.date)
+ + '<table class="data-table"><thead><tr><th>المقاس</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
+ + v.lines.map((l) => '<tr><td>' + fmt(l.size) + '</td><td class="num">' + fmt(l.qty) + '</td><td class="num">' + (l.weight == null ? '—' : fmt(l.weight, 3)) + '</td></tr>').join('')
+ + '</tbody></table></div>').join('')
+ + '<p><strong>الإجمالي: ' + fmt(bales) + ' بكرة — ' + fmt(weight, 3) + ' كجم' + (noW ? ' — ' + fmt(noW) + ' بكرة بلا وزن مسجل' : '') + '</strong></p>';
+ area.style.display = 'block';
+ document.body.classList.add('dp-printing');
+ setTimeout(() => { global.print(); document.body.classList.remove('dp-printing'); area.style.display = 'none'; }, 80);
+ });
+ return { vouchers: vs.length, bales, weight, noW };
+ };
+
+ const renderLines=(rows)=>{
         const direction=host.querySelector('#dp-size-sort')?.value||'asc';
         rows.sort((a,b)=>(Number(a.size)-Number(b.size))*(direction==='desc'?-1:1));
         const actualRows=rows.map(x=>`<tr data-line-type="actual">
