@@ -1992,3 +1992,15 @@ body.modal-open { overflow: hidden; }
  .card.filters > .doc-day-controls #doc-day { flex: 1 1 120px; }
  .card.filters > .doc-day-controls #doc-view-toggle { margin-inline-start: 0; }
 }
+
+/* ===== v111-dpprint: طباعة تفاصيل أذون الصرفت داخل تقرير الإنتاج اليومي ===== */
+.dp-disp-print { background: #fff; color: #111; padding: 10px; }
+.dp-disp-print h3 { font-size: 14px; margin: 0 0 8px; }
+.dp-disp-print .disp-v { margin: 0 0 10px; page-break-inside: avoid; }
+.dp-disp-print .data-table { width: 100%; font-size: 11px; }
+@media print {
+ body.dp-printing > *:not(.dp-disp-print) { display: none !important; }
+ body.dp-printing .dp-disp-print { display: block !important; }
+ body.dp-printing .dp-disp-print thead { display: table-header-group !important; }
+ body.dp-printing .dp-disp-print th, body.dp-printing .dp-disp-print td { display: table-cell !important; }
+}
