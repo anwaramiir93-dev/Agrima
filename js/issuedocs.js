@@ -26,6 +26,15 @@
   const ar = lang;
   const familyOf = (name) => App.productFamily(name);
   const CLS_LABEL = global.TX.CLS_LABEL;
+  /* قاعدة المستخدم: أي إذن رقمه من 1 إلى 50 غير ضريبي — تُطبَّق عند القراءة فقط،
+     ولا تغيّر أي صف محفوظ. التصنيف المسجّل (ض/غ) يبقى كما هو. */
+  const deriveCls = (no, stored) => {
+    const s = String(stored == null ? '' : stored).trim();
+    if (s === 'ض' || s === 'غ') return s;
+    const n = Number(String(no == null ? '' : no).replace(/[^0-9]/g, ''));
+    if (Number.isFinite(n) && n >= 1 && n <= 50) return 'غ';
+    return s;
+  };
   const P_PREFIX = global.TX.PERMIT_GROUP_PREFIX;
 
   /* ================= voucher collector ================= */
@@ -63,7 +72,7 @@
         permitId: p.id,
         status: p.status,
         permitNo: p.permitNo,
-        cls: p.cls || '',
+        cls: deriveCls(p.permitNo, p.cls),
         customer: p.customer,
         date: p.date,
         notes: p.notes || '',
