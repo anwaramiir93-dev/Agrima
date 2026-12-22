@@ -210,7 +210,6 @@
         <div class="head-actions">
           ${PERM.can('add') || PERM.can('addPermit') ? `<button class="btn btn-primary" id="docs-new">+ ${ar() ? 'إذن صرف جديد' : 'New issue permit'}</button>` : ''}
           ${PERM.can('importExport') ? `<button class="btn btn-ghost" id="docs-exp">${t('exportExcel')}</button>` : ''}
-          <button class="btn btn-ghost" id="docs-both-print" type="button">${ar() ? 'عرض وطباعة (إنتاج + صرف)' : 'View & print (production + dispatch)'}</button>
         </div></div>
       <div class="card filters">
         <input type="text" id="doc-q" placeholder="${ar() ? 'بحث برقم الإذن أو اسم العميل…' : 'Search voucher no. / customer…'}">
@@ -505,82 +504,6 @@
     });
     const newBtn = host.querySelector('#docs-new');
     if (newBtn) newBtn.addEventListener('click', () => { App.pendingEdit = null; App.navigate('baker-issue'); });
-
-    /* v74: «عرض وطباعة» — ورقة واحدة فيها تقرير الصرف وتقرير الإنتاج لنفس اليوم */
-    const bothBtn = host.querySelector('#docs-both-print');
-    if (bothBtn) bothBtn.addEventListener('click', async () => {
-      const day = dayInput.value || todayISO();
-      const [allRolls, allReels] = await Promise.all([global.DB.getAll('rolls'), global.DB.getAll('reels')]);
-      const dayRolls = (allRolls || []).filter(r => String(r.date || '').slice(0, 10) === day && r.rollNo != null && String(r.rollNo).trim() !== '')
-        .sort((a, b) => Number(a.rollNo) - Number(b.rollNo));
-      const firstRoll = dayRolls.length ? String(dayRolls[0].rollNo) : '—';
-      const lastRoll = dayRolls.length ? String(dayRolls[dayRolls.length - 1].rollNo) : '—';
-      const rollNos = new Set(dayRolls.map(r => String(r.rollNo)));
-      const reels = (allReels || []).filter(r => rollNos.has(String(r.rollNo)) && Number(r.size) > 0 && Number(r.gram) > 0 && Number(r.weight) > 0 && r.quality);
-      const pMap = new Map();
-      reels.forEach(r => {
-        const quality = App.productFamily(r.quality || '') || String(r.quality || '');
-        const k = quality + '|' + Number(r.gram) + '|' + Number(r.size);
-        if (!pMap.has(k)) pMap.set(k, { quality, gsm: Number(r.gram), size: Number(r.size), bales: 0, kg: 0 });
-        const row = pMap.get(k); row.bales++; row.kg += Number(r.weight) || 0;
-      });
-      const prod = [...pMap.values()].sort((a, b) => a.quality.localeCompare(b.quality, 'ar') || a.gsm - b.gsm || a.size - b.size);
-      const pBales = prod.reduce((t2, x) => t2 + x.bales, 0), pKg = prod.reduce((t2, x) => t2 + x.kg, 0);
-
-      const vouchers = App.collectVouchers(App.state.transactions, App.state.permits)
-        .filter(v => String(v.date || '').slice(0, 10) === day)
-        .sort((a, b) => (parseInt(a.permitNo, 10) || 0) - (parseInt(b.permitNo, 10) || 0));
-      let dRows = '', dBales = 0, dKg = 0, dNoW = 0, dCount = 0;
-      vouchers.forEach(v => {
-        const lines = (v.lines || []).filter(l => (Number(l.qty) || 0) > 0);
-        if (!lines.length) return;
-        dCount++;
-        const span = lines.length;
-        let voucherKg = null;
-        lines.forEach(l => { if (voucherKg == null && l.weightKg != null && Number(l.weightKg) > 0) voucherKg = Number(l.weightKg); });
-        if (voucherKg != null) dKg += voucherKg;
-        lines.forEach((l, li) => {
-          const qty = Number(l.qty) || 0;
-          dBales += qty;
-          if (voucherKg == null) dNoW += qty;
-          dRows += '<tr>'
-            + (li === 0 ? '<td rowspan="' + span + '">' + esc(v.permitNo || '—') + '</td>' : '')
-            + '<td class="num">' + fmtNum(qty) + '</td>'
-            + '<td class="num">' + fmtNum(Number(l.size) || 0) + '</td>'
-            + '<td class="num">' + fmtNum(Number(l.gsm) || 0) + '</td>'
-            + (li === 0 ? '<td class="num" rowspan="' + span + '">' + (voucherKg == null ? '—' : fmtNum(voucherKg, 3)) + '</td>' : '')
-            + (li === 0 ? '<td rowspan="' + span + '">' + esc(v.customer || '') + '</td>' : '')
-            + (li === 0 ? '<td rowspan="' + span + '">' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td>' : '')
-            + '</tr>';
-        });
-      });
-      const company = App.companyName ? App.companyName() : '';
-      const head = (title, extra) => '<div class="dbp-head"><h2>' + esc(company) + '</h2><h3>' + title + '</h3>'
-        + '<div class="dbp-meta"><span>' + (ar() ? 'التاريخ' : 'Date') + ': <b>' + esc(UI.fmtDate(day)) + '</b></span>'
-        + '<span>' + (ar() ? 'نطاق الرولات' : 'Rolls range') + ': <b>' + (ar() ? 'من ' : 'from ') + esc(firstRoll) + (ar() ? ' إلى ' : ' to ') + esc(lastRoll) + '</b></span>'
-        + (extra ? '<span>' + extra + '</span>' : '') + '</div></div>';
-      let box = document.querySelector('.doc-both-print');
-      if (!box) { box = document.createElement('div'); box.className = 'doc-both-print'; document.body.appendChild(box); }
-      box.innerHTML = head(ar() ? 'تقرير الصرف' : 'Dispatch report',
-          (ar() ? 'الأذون: ' : 'Vouchers: ') + fmtNum(dCount) + ' · ' + (ar() ? 'البكر: ' : 'Bales: ') + fmtNum(dBales)
-          + ' · ' + (ar() ? 'الوزن المسجل: ' : 'Recorded weight: ') + fmtNum(dKg, 3) + ' ' + t('kg')
-          + (dNoW ? ' · ' + fmtNum(dNoW) + (ar() ? ' بلا وزن مسجل' : ' without weight') : ''))
-        + '<table class="dbp-table"><thead><tr>'
-        + '<th>' + (ar() ? 'رقم الإذن' : 'Voucher') + '</th><th>' + (ar() ? 'العدد' : 'Qty') + '</th><th>' + (ar() ? 'المقاس' : 'Size') + '</th>'
-        + '<th>' + (ar() ? 'الجرام' : 'GSM') + '</th><th>' + (ar() ? 'الوزن' : 'Weight') + '</th><th>' + (ar() ? 'العميل' : 'Customer') + '</th>'
-        + '<th>' + (ar() ? 'التصنيف' : 'Class') + '</th></tr></thead><tbody>'
-        + (dRows || '<tr><td colspan="7">' + (ar() ? 'لا توجد أذون صرف في هذا اليوم' : 'No dispatch vouchers for this day') + '</td></tr>')
-        + '</tbody><tfoot><tr><th colspan="1">' + (ar() ? 'الإجمالي' : 'Total') + '</th><th class="num">' + fmtNum(dBales) + '</th><th colspan="2"></th><th class="num">' + fmtNum(dKg, 3) + '</th><th colspan="2">' + (dNoW ? fmtNum(dNoW) + (ar() ? ' بلا وزن' : ' no weight') : '') + '</th></tr></tfoot></table>'
-        + '<div class="dbp-break"></div>'
-        + head(ar() ? 'تقرير الإنتاج' : 'Production report',
-          (ar() ? 'البكر: ' : 'Bales: ') + fmtNum(pBales) + ' · ' + (ar() ? 'الوزن: ' : 'Weight: ') + fmtNum(pKg, 2) + ' ' + t('kg'))
-        + '<table class="dbp-table"><thead><tr><th>' + (ar() ? 'الصنف' : 'Product') + '</th><th>' + (ar() ? 'الجرام' : 'GSM') + '</th><th>' + (ar() ? 'المقاس' : 'Size') + '</th>'
-        + '<th>' + (ar() ? 'عدد البكر' : 'Bales') + '</th><th>' + (ar() ? 'الوزن (كجم)' : 'Weight (kg)') + '</th></tr></thead><tbody>'
-        + (prod.length ? prod.map(x => '<tr><td>' + esc(x.quality) + '</td><td class="num">' + fmtNum(x.gsm) + '</td><td class="num">' + fmtNum(x.size) + '</td><td class="num">' + fmtNum(x.bales) + '</td><td class="num">' + fmtNum(x.kg, 2) + '</td></tr>').join('') : '<tr><td colspan="5">' + (ar() ? 'لا يوجد إنتاج مسجل في هذا اليوم' : 'No production recorded') + '</td></tr>')
-        + '</tbody><tfoot><tr><th colspan="3">' + (ar() ? 'إجمالي الإنتاج' : 'Production total') + '</th><th class="num">' + fmtNum(pBales) + '</th><th class="num">' + fmtNum(pKg, 2) + '</th></tr></tfoot></table>';
-      document.body.classList.add('doc-both-printing');
-      setTimeout(() => { global.print(); document.body.classList.remove('doc-both-printing'); }, 150);
-    });
 
     const expBtn = host.querySelector('#docs-exp');
     if (expBtn) expBtn.addEventListener('click', () => {
