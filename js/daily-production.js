@@ -195,7 +195,7 @@
  const w = Number(r.weight);
  v.bales += qty;
  if (Number.isFinite(w) && w > 0) v.weight += w; else v.noW += qty;
- v.lines.push({ id: r.id, size: Number(r.size) || 0, qty, weight: Number.isFinite(w) && w > 0 ? w : null });
+ v.lines.push({ id: r.id, size: Number(r.size) || 0, gsm: Number(r.gsm) || 0, cls: r.settlement || '', qty, weight: Number.isFinite(w) && w > 0 ? w : null });
  }
  let list = [...map.values()];
  if (lo !== null && lo !== undefined && lo !== '' && Number.isFinite(Number(lo))) list = list.filter((v) => (parseInt(v.no, 10) || 0) >= Number(lo));
@@ -222,21 +222,32 @@
  const weight = vs.reduce((s, v) => s + v.weight, 0);
  const noW = vs.reduce((s, v) => s + v.noW, 0);
  box.innerHTML = '<div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>أذون صرفت — ' + (q ? esc(q) : 'كل الأصناف') + ' / ' + (g ? fmt(g) + ' جرام' : 'كل الجرامات') + '</strong><span class="muted">' + fmt(vs.length) + ' إذن · ' + fmt(bales) + ' بكرة</span></div>'
- + (vs.length ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>رقم الإذن</th><th>العميل / الجهة</th><th>التصنيف</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
- + vs.map((v) => '<tr><td data-label="رقم الإذن">' + esc(v.no || '—') + '</td><td data-label="العميل / الجهة">' + esc(v.customer || '') + '</td><td data-label="التصنيف">' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td><td class="num" data-label="عدد البكر"><strong>' + fmt(v.bales) + '</strong></td><td class="num" data-label="الوزن (كجم)">' + (v.weight ? fmt(v.weight, 3) : '—') + '</td></tr>').join('')
- + '</tbody><tfoot><tr><th colspan="3">الإجمالي</th><th class="num">' + fmt(bales) + '</th><th class="num">' + fmt(weight, 3) + '</th></tr></tfoot></table></div>'
+ + (vs.length ? '<div class="table-wrap"><table class="data-table disp-detail"><thead><tr><th>رقم الإذن</th><th>العميل / الجهة</th><th>العدد</th><th>المقاس</th><th>الجرام</th><th>النوع</th><th>الوزن (كجم)</th></tr></thead><tbody>'
+ + vs.map((v) => v.lines.map((l, li) => {
+     const span = v.lines.length;
+     const first = li === 0;
+     return '<tr data-no="' + esc(String(v.no || '')) + '" class="' + (first ? 'disp-first' : 'disp-more') + '">'
+       + (first ? '<td rowspan="' + span + '" data-label="رقم الإذن">' + esc(v.no || '—') + '</td><td rowspan="' + span + '" data-label="العميل / الجهة">' + esc(v.customer || '') + '</td>' : '')
+       + '<td class="num" data-label="العدد">' + fmt(l.qty) + '</td>'
+       + '<td class="num" data-label="المقاس">' + fmt(l.size) + '</td>'
+       + '<td class="num" data-label="الجرام">' + fmt(l.gsm) + '</td>'
+       + '<td data-label="النوع">' + (l.cls === 'ض' ? 'ضريبي' : l.cls === 'غ' ? 'غير ضريبي' : '—') + '</td>'
+       + (first ? '<td class="num" rowspan="' + span + '" data-label="الوزن (كجم)"><strong>' + (v.weight ? fmt(v.weight, 3) : '—') + '</strong></td>' : '')
+       + '</tr>';
+   }).join('')).join('')
+ + '</tbody><tfoot><tr><th colspan="6">الإجمالي</th><th class="num">' + fmt(weight, 3) + '</th></tr></tfoot></table></div>'
  + (noW ? '<p class="muted">' + fmt(noW) + ' بكرة بلا وزن مسجل — غير محسوبة في الإجمالي.</p>' : '')
  : '<p class="muted">لا توجد أذون صرف لهذا الصنف والجرام داخل الفترة.</p>')
  + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-outline" id="dp-disp-print">طباعة بالتفاصيل</button></div><div id="dp-disp-print-area" class="dp-disp-print" style="display:none"></div>';
 
  /* v4: تعديل وزن كل سطر داخل الإذن — كتابة واحدة لكل سطر عبر TX.updateTransaction */
- [...box.querySelectorAll('tbody tr')].forEach((tr, i) => {
- const v = vs[i];
- if (!v) return;
+ [...box.querySelectorAll('tbody tr')].forEach((tr) => {
+ const no = tr.dataset.no;
+ if (!no) return;
  tr.style.cursor = 'pointer';
  tr.title = 'اضغط لتعديل أوزان هذا الإذن';
  tr.addEventListener('click', () => {
- const blk = box.querySelector('.disp-edit[data-no="' + String(v.no).replace(/"/g, '') + '"]');
+ const blk = box.querySelector('.disp-edit[data-no="' + no.replace(/"/g, '') + '"]');
  if (blk) blk.style.display = blk.style.display === 'none' ? 'block' : 'none';
  });
  });
@@ -285,8 +296,8 @@
  if (area.parentNode !== document.body) document.body.appendChild(area);
  area.innerHTML = '<h3>أذون صرفت — ' + (q ? esc(q) : 'كل الأصناف') + ' / ' + (g ? fmt(g) + ' جرام' : 'كل الجرامات') + ' — ' + UI.fmtDate(from) + ' إلى ' + UI.fmtDate(to) + '</h3>'
  + vs.map((v) => '<div class="disp-v"><strong>إذن ' + esc(v.no || '—') + '</strong> — ' + esc(v.customer || '') + ' — ' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + ' — ' + UI.fmtDate(v.date)
- + '<table class="data-table"><thead><tr><th>المقاس</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
- + v.lines.map((l) => '<tr><td>' + fmt(l.size) + '</td><td class="num">' + fmt(l.qty) + '</td><td class="num">' + (l.weight == null ? '—' : fmt(l.weight, 3)) + '</td></tr>').join('')
+ + '<table class="data-table"><thead><tr><th>العدد</th><th>المقاس</th><th>الجرام</th><th>النوع</th><th>الوزن (كجم)</th></tr></thead><tbody>'
+ + v.lines.map((l, li) => '<tr><td class="num">' + fmt(l.qty) + '</td><td class="num">' + fmt(l.size) + '</td><td class="num">' + fmt(l.gsm) + '</td><td>' + (l.cls === 'ض' ? 'ضريبي' : l.cls === 'غ' ? 'غير ضريبي' : '—') + '</td><td class="num">' + (li === 0 ? (v.weight == null ? '—' : fmt(v.weight, 3)) : '') + '</td></tr>').join('')
  + '</tbody></table></div>').join('')
  + '<p><strong>الإجمالي: ' + fmt(bales) + ' بكرة — ' + fmt(weight, 3) + ' كجم' + (noW ? ' — ' + fmt(noW) + ' بكرة بلا وزن مسجل' : '') + '</strong></p>';
  area.style.display = 'block';
