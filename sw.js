@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v151-recorded';
+const CACHE = 'agrima-v153-bothprint';
 
 const PRECACHE = [
   './',
