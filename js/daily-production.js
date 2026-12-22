@@ -224,7 +224,7 @@
  const noW = vs.reduce((s, v) => s + v.noW, 0);
  box.innerHTML = '<div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>أذون صرفت — ' + esc(q) + ' / ' + fmt(g) + ' جرام</strong><span class="muted">' + fmt(vs.length) + ' إذن · ' + fmt(bales) + ' بكرة</span></div>'
  + (vs.length ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>رقم الإذن</th><th>العميل / الجهة</th><th>التصنيف</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
- + vs.map((v) => '<tr><td>' + esc(v.no || '—') + '</td><td>' + esc(v.customer || '') + '</td><td>' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td><td class="num"><strong>' + fmt(v.bales) + '</strong></td><td class="num">' + (v.weight ? fmt(v.weight, 3) : '—') + '</td></tr>').join('')
+ + vs.map((v) => '<tr><td data-label="رقم الإذن">' + esc(v.no || '—') + '</td><td data-label="العميل / الجهة">' + esc(v.customer || '') + '</td><td data-label="التصنيف">' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td><td class="num" data-label="عدد البكر"><strong>' + fmt(v.bales) + '</strong></td><td class="num" data-label="الوزن (كجم)">' + (v.weight ? fmt(v.weight, 3) : '—') + '</td></tr>').join('')
  + '</tbody><tfoot><tr><th colspan="3">الإجمالي</th><th class="num">' + fmt(bales) + '</th><th class="num">' + fmt(weight, 3) + '</th></tr></tfoot></table></div>'
  + (noW ? '<p class="muted">' + fmt(noW) + ' بكرة بلا وزن مسجل — غير محسوبة في الإجمالي.</p>' : '')
  : '<p class="muted">لا توجد أذون صرف لهذا الصنف والجرام داخل الفترة.</p>')
@@ -232,6 +232,7 @@
  const pb = box.querySelector('#dp-disp-print');
  if (pb) pb.addEventListener('click', () => {
  const area = box.querySelector('#dp-disp-print-area');
+ if (area.parentNode !== document.body) document.body.appendChild(area);
  area.innerHTML = '<h3>أذون صرفت — ' + esc(q) + ' / ' + fmt(g) + ' جرام — ' + UI.fmtDate(from) + ' إلى ' + UI.fmtDate(to) + '</h3>'
  + vs.map((v) => '<div class="disp-v"><strong>إذن ' + esc(v.no || '—') + '</strong> — ' + esc(v.customer || '') + ' — ' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + ' — ' + UI.fmtDate(v.date)
  + '<table class="data-table"><thead><tr><th>المقاس</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
