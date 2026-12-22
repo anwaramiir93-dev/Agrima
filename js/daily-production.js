@@ -238,7 +238,7 @@
        + '<td class="num" data-label="العدد">' + fmt(l.qty) + '</td>'
        + '<td class="num" data-label="المقاس">' + fmt(l.size) + '</td>'
        + '<td class="num" data-label="الجرام">' + fmt(l.gsm) + '</td>'
-       + '<td data-label="النوع">' + (l.cls === 'ض' ? 'ضريبي' : l.cls === 'غ' ? 'غير ضريبي' : '—') + '</td>'
+       + (first ? '<td rowspan="' + span + '" data-label="النوع">' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td>' : '')
        + (first ? '<td class="num" rowspan="' + span + '" data-label="الوزن (كجم)"><strong>' + (v.weight ? fmt(v.weight, 3) : '—') + '</strong></td>' : '')
        + '</tr>';
    }).join('')).join('')
@@ -304,7 +304,7 @@
  area.innerHTML = '<h3>أذون صرفت — ' + (q ? esc(q) : 'كل الأصناف') + ' / ' + (g ? fmt(g) + ' جرام' : 'كل الجرامات') + ' — ' + UI.fmtDate(from) + ' إلى ' + UI.fmtDate(to) + '</h3>'
  + vs.map((v) => '<div class="disp-v"><strong>إذن ' + esc(v.no || '—') + '</strong> — ' + esc(v.customer || '') + ' — ' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + ' — ' + UI.fmtDate(v.date)
  + '<table class="data-table"><thead><tr><th>العدد</th><th>المقاس</th><th>الجرام</th><th>النوع</th><th>الوزن (كجم)</th></tr></thead><tbody>'
- + v.lines.map((l, li) => '<tr><td class="num">' + fmt(l.qty) + '</td><td class="num">' + fmt(l.size) + '</td><td class="num">' + fmt(l.gsm) + '</td><td>' + (l.cls === 'ض' ? 'ضريبي' : l.cls === 'غ' ? 'غير ضريبي' : '—') + '</td><td class="num">' + (li === 0 ? (v.weight == null ? '—' : fmt(v.weight, 3)) : '') + '</td></tr>').join('')
+ + v.lines.map((l, li) => '<tr><td class="num">' + fmt(l.qty) + '</td><td class="num">' + fmt(l.size) + '</td><td class="num">' + fmt(l.gsm) + '</td>' + (li === 0 ? '<td rowspan="' + v.lines.length + '">' + (v.cls === 'ض' ? 'ضريبي' : v.cls === 'غ' ? 'غير ضريبي' : '—') + '</td>' : '') + '<td class="num">' + (li === 0 ? (v.weight == null ? '—' : fmt(v.weight, 3)) : '') + '</td></tr>').join('')
  + '</tbody></table></div>').join('')
  + '<p><strong>الإجمالي: ' + fmt(bales) + ' بكرة — ' + fmt(weight, 3) + ' كجم' + (noW ? ' — ' + fmt(noW) + ' بكرة بلا وزن مسجل' : '') + '</strong></p>';
  area.style.display = 'block';
