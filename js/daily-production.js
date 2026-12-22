@@ -185,17 +185,24 @@
  && (!g || Number(r.gsm) === Number(g))
  && (!q || norm(App.productFamily(r.quality || '')) === norm(q)));
  };
+ const deriveCls = (no, stored) => {
+ const s = String(stored == null ? '' : stored).trim();
+ if (s === 'ض' || s === 'غ') return s;
+ const n = Number(String(no == null ? '' : no).replace(/[^0-9]/g, ''));
+ if (Number.isFinite(n) && n >= 1 && n <= 50) return 'غ';
+ return s;
+ };
  const vouchersOf = (rows, lo, hi) => {
  const map = new Map();
  for (const r of rows) {
  const k = [String(r.permitNo || '').trim(), r.settlement || '', norm(r.customer || ''), String(r.date || '')].join('|');
- if (!map.has(k)) map.set(k, { no: String(r.permitNo || '').trim(), cls: r.settlement || '', customer: r.customer || '', date: r.date, bales: 0, weight: 0, noW: 0, lines: [] });
+ if (!map.has(k)) map.set(k, { no: String(r.permitNo || '').trim(), cls: deriveCls(r.permitNo, r.settlement), customer: r.customer || '', date: r.date, bales: 0, weight: 0, noW: 0, lines: [] });
  const v = map.get(k);
  const qty = Number(r.outQty) || 0;
  const w = Number(r.weight);
  v.bales += qty;
  if (Number.isFinite(w) && w > 0) v.weight += w; else v.noW += qty;
- v.lines.push({ id: r.id, size: Number(r.size) || 0, gsm: Number(r.gsm) || 0, cls: r.settlement || '', qty, weight: Number.isFinite(w) && w > 0 ? w : null });
+ v.lines.push({ id: r.id, size: Number(r.size) || 0, gsm: Number(r.gsm) || 0, cls: deriveCls(r.permitNo, r.settlement), qty, weight: Number.isFinite(w) && w > 0 ? w : null });
  }
  let list = [...map.values()];
  if (lo !== null && lo !== undefined && lo !== '' && Number.isFinite(Number(lo))) list = list.filter((v) => (parseInt(v.no, 10) || 0) >= Number(lo));
