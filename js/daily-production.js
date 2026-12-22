@@ -68,7 +68,7 @@
         const q=norm(host.querySelector('#dp-search').value).toLowerCase();
         const rows=all.filter(r=>!q||[r.date,r.fromDate,r.toDate,r.quality,r.gsm].join(' ').toLowerCase().includes(q));
         list.innerHTML=rows.length?rows.map(r=>`<div class="list-row">
-          <div><strong>${esc((r.fromDate||r.date)===(r.toDate||r.date)?UI.fmtDate(r.date):UI.fmtDate(r.fromDate)+' — '+UI.fmtDate(r.toDate))}</strong><div class="muted small">${esc(r.quality)} — ${esc(r.gsm)} جرام</div>
+          <div><strong>${esc((r.fromDate||r.date)===(r.toDate||r.date)?UI.fmtDate(r.date):UI.fmtDate(r.fromDate)+' — '+UI.fmtDate(r.toDate))}</strong><div class="muted small">${r.quality?esc(r.quality)+' — '+esc(r.gsm)+' جرام':'كل الأصناف — كل الجرامات'}</div>
           <div class="small">عدد البكر: <b class="dp-number">${fmt(r.totalBales)}</b> · إجمالي الإنتاج: <b>${fmt(r.totalProduction)}</b> طن</div></div>
           <div class="row gap-sm"><button class="btn btn-ghost btn-sm" data-open="${esc(r.id)}">عرض</button><button class="btn btn-ghost btn-sm" data-edit="${esc(r.id)}">تعديل</button><button class="btn btn-danger btn-sm" data-delete="${esc(r.id)}">حذف</button></div></div>`).join(''):'<p class="muted">لا توجد تقارير محفوظة حتى الآن.</p>';
         list.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>showReport(b.dataset.open)));
@@ -92,8 +92,8 @@
         <div class="form-grid">
           <label class="field"><span>من تاريخ *</span><input type="date" id="dp-from-date" required value="${esc(old?(old.fromDate||old.date):today())}"></label>
           <label class="field"><span>إلى تاريخ *</span><input type="date" id="dp-to-date" required value="${esc(old?(old.toDate||old.date):today())}"></label>
-          <label class="field"><span>الصنف</span><select id="dp-quality"><option value="">كل الأصناف</option>${savedProducts.map(p=>`<option ${old&&old.quality===p?'selected':''}>${esc(p)}</option>`).join('')}</select></label>
-          <label class="field"><span>الجرام</span><input type="number" min="1" step="any" id="dp-gsm" value="${esc(old?old.gsm:'')}"><small class="muted">اتركه فاضي = كل الجرامات</small></label>
+          <input type="hidden" id="dp-quality" value="">
+          <input type="hidden" id="dp-gsm" value="">
           <label class="field"><span>من الكود</span><input id="dp-from" inputmode="numeric" value="${esc(old?old.fromCode:'')}"><small class="muted">يُقترح تلقائيًا من سجل الإنتاج ويمكن تعديله</small></label>
           <label class="field"><span>إلى الكود</span><input id="dp-to" inputmode="numeric" value="${esc(old?old.toCode:'')}"><small class="muted">يُقترح تلقائيًا من سجل الإنتاج ويمكن تعديله</small></label>
         </div>
