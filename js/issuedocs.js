@@ -213,11 +213,6 @@
         </div></div>
       <div class="card filters">
         <input type="text" id="doc-q" placeholder="${ar() ? 'بحث برقم الإذن أو اسم العميل…' : 'Search voucher no. / customer…'}">
-        <div class="doc-code-range" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <input type="number" inputmode="numeric" id="doc-code-from" placeholder="${ar() ? 'من كود' : 'From code'}" style="max-width:120px">
-          <span class="muted">—</span>
-          <input type="number" inputmode="numeric" id="doc-code-to" placeholder="${ar() ? 'لـ كود' : 'To code'}" style="max-width:120px">
-        </div>
         <div class="doc-day-controls" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <button class="btn btn-ghost" type="button" id="doc-prev-day" title="${ar() ? 'اليوم السابق' : 'Previous day'}">‹</button>
           <input type="date" id="doc-day" title="${ar() ? 'تاريخ الأذون' : 'Permits date'}" value="${todayISO()}">
@@ -294,16 +289,10 @@
       const cls = host.querySelector('#doc-cls').value;
       const status = host.querySelector('#doc-status').value;
       const sort = host.querySelector('#doc-sort').value;
-      const cFrom = (host.querySelector('#doc-code-from') || {}).value || '';
-      const cTo = (host.querySelector('#doc-code-to') || {}).value || '';
-      const cLo = cFrom.trim() === '' || !Number.isFinite(Number(cFrom)) ? null : Number(cFrom);
-      const cHi = cTo.trim() === '' || !Number.isFinite(Number(cTo)) ? null : Number(cTo);
       allDocs = App.collectVouchers(App.state.transactions, App.state.permits).filter((d) =>
         (!from || d.date >= from) && (!to || d.date <= to) &&
         (!cls || d.cls === cls) &&
         (!status || d.status === status) &&
-        (cLo === null || Number(String(d.permitNo || '').replace(/\D/g, '') || 0) >= cLo) &&
-        (cHi === null || Number(String(d.permitNo || '').replace(/\D/g, '') || 0) <= cHi) &&
         (!q || String(d.permitNo || '').toLowerCase().includes(q) || String(d.customer || '').toLowerCase().includes(q)));
       docs = applyColumnFilter(allDocs);
       if (colSort.col < 0) {
@@ -490,10 +479,8 @@
     host.querySelector('#doc-cls').addEventListener('change', applyFilters);
     host.querySelector('#doc-status').addEventListener('change', applyFilters);
     host.querySelector('#doc-sort').addEventListener('change', applyFilters);
-    host.querySelector('#doc-code-from').addEventListener('input', applyFilters);
-    host.querySelector('#doc-code-to').addEventListener('input', applyFilters);
     host.querySelector('#doc-clear').addEventListener('click', () => {
-      ['#doc-q', '#doc-from', '#doc-to', '#doc-cls', '#doc-status', '#doc-code-from', '#doc-code-to'].forEach((s) => { host.querySelector(s).value = ''; });
+      ['#doc-q', '#doc-from', '#doc-to', '#doc-cls', '#doc-status'].forEach((s) => { host.querySelector(s).value = ''; });
       dayInput.value = todayISO();
       docsViewMode = 'day';
       syncDocsViewControls();
