@@ -2069,3 +2069,16 @@ body.modal-open { overflow: hidden; }
   body.doc-both-printing .doc-both-print .dbp-table { font-size: 10.5px; }
   body.doc-both-printing .doc-both-print .dbp-break { break-after: page !important; page-break-after: always !important; display: block !important; }
 }
+
+/* v117-datelabel — «التاريخ» في سطر لوحده فوق خانة التاريخ */
+.card.filters > .doc-day-controls { flex-wrap: wrap !important; }
+.card.filters > .doc-day-controls::before {
+  content: "التاريخ" !important;
+  display: block !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  margin: 0 0 3px !important;
+  font-size: 11.5px !important;
+  color: var(--text-2) !important;
+  white-space: nowrap !important;
+}
