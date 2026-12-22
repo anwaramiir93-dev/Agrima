@@ -431,11 +431,11 @@ const readLineInputs=()=>{
           +(extra?'<span>'+extra+'</span>':'')+'</div></div>';
         let box=document.querySelector('.doc-both-print');
         if(!box){ box=document.createElement('div'); box.className='doc-both-print'; document.body.appendChild(box); }
-        box.innerHTML=head('تقرير الصرف',
-            'الأذون: '+fmt(vs.length)+' · البكر: '+fmt(dBales)+' · الوزن المسجل: '+fmt(dKg,3)+' '+'كجم'+(dNoW?' · '+fmt(dNoW)+' بلا وزن مسجل':''))
+        box.innerHTML=head('تفاصيل تقرير المبيعات ( الصرف )',
+            'الأذون: '+fmt(vs.length)+' · البكر: '+fmt(dBales)+' · الوزن المسجل: '+fmt(dKg,3)+' '+'كجم')
           +'<table class="dbp-table"><thead><tr><th>رقم الإذن</th>'+(multi?'<th>التاريخ</th>':'')+'<th>العدد</th><th>المقاس</th><th>الجرام</th><th>الوزن</th><th>العميل</th><th>التصنيف</th></tr></thead><tbody>'
           +(dRows||'<tr><td colspan="'+(multi?8:7)+'">لا توجد أذون صرف في هذه الفترة</td></tr>')
-          +'</tbody><tfoot><tr><th colspan="'+(multi?2:1)+'">الإجمالي</th><th class="num">'+fmt(dBales)+'</th><th colspan="2"></th><th class="num">'+fmt(dKg,3)+'</th><th colspan="2">'+(dNoW?fmt(dNoW)+' بلا وزن':'')+'</th></tr></tfoot></table>'
+          +'</tbody><tfoot><tr><th colspan="'+(multi?2:1)+'">الإجمالي</th><th class="num">'+fmt(dBales)+'</th><th colspan="2"></th><th class="num">'+fmt(dKg,3)+'</th><th colspan="2"></th></tr></tfoot></table>'
           +'<div class="dbp-break"></div>'
           +head('تقرير الإنتاج','البكر: '+fmt(pBales)+' · الوزن: '+fmt(pKg,2)+' '+'كجم')
           +'<table class="dbp-table"><thead><tr>'+(multi?'<th>التاريخ</th>':'')+'<th>الصنف</th><th>الجرام</th><th>المقاس</th><th>عدد البكر</th><th>الوزن (كجم)</th></tr></thead><tbody>'
