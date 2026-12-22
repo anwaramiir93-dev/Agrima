@@ -2042,3 +2042,12 @@ body.modal-open { overflow: hidden; }
 @media print {
   .dpc-page-break { break-after: page !important; page-break-after: always !important; display: block !important; height: 0 !important; }
 }
+
+/* v115-coderange1line — من كود / لـ كود في سطر واحد على الموبايل */
+.doc-code-range { flex-wrap: nowrap !important; }
+.doc-code-range input { flex: 1 1 0; min-width: 0; max-width: none !important; }
+.doc-code-range span { flex: 0 0 auto; }
+@media (max-width: 560px) {
+  .card.filters > .doc-code-range { display: flex !important; width: 100%; gap: 6px; }
+  .card.filters > .doc-code-range input { width: auto; min-width: 0; }
+}
