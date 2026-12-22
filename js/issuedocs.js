@@ -575,7 +575,7 @@
           </div>
           <section class="field field-wide" id="bi-groups-section">
             <div class="card-head-row"><strong>${ar() ? 'تفاصيل الصرف — ترتيب الأعمدة: العدد، المقاس، الجرام، الصنف' : 'Issue details'}</strong>
-              <button type="button" class="btn btn-ghost" id="bi-add-group">+ ${ar() ? 'إضافة سطر' : 'Add line'}</button></div>
+              <button type="button" class="btn btn-ghost" id="bi-add-group">+ ${ar() ? 'إضافة وزن' : 'Add weight'}</button></div>
             <div id="bi-groups"></div>
           </section>
           <div class="form-hint" id="bi-hint"></div>
@@ -795,7 +795,7 @@
           <label class="wg-weight"><span>${ar() ? 'وزن البكر' : 'Bales weight'}</span>
             <input class="w-total" type="number" min="0" step="0.001" inputmode="decimal" placeholder="${ar() ? 'إجمالي وزن البكر' : 'total for this weight'}" value="${esc(def && def.weight != null ? def.weight : '')}"></label>
           <div class="wg-actions">
-            <button type="button" class="btn btn-ghost wg-add">+ ${ar() ? 'إضافة سطر' : 'Add line'}</button>
+            <button type="button" class="btn btn-ghost wg-add">+ ${ar() ? 'إضافة مقاس' : 'Add size'}</button>
             <button type="button" class="btn btn-ghost wg-del" title="${ar() ? 'حذف الوزن' : 'Remove weight'}">✕</button>
           </div>
         </div>
