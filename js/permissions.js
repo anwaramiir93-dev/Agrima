@@ -17,7 +17,7 @@
     { key: 'dashboard', ar: 'لوحة التحكم', en: 'Dashboard' },
     { key: 'inventory', ar: 'الرصيد الحالي', en: 'Current balance' },
     { key: 'issuedocs', ar: 'أذون الصرف', en: 'Issue permits' },
-    { key: 'reservations', ar: 'حجوزات البكر اليومية', en: 'Daily reel reservations' },
+    { key: 'reservations', ar: 'متابعة البكر اليومية', en: 'Daily reel reservations' },
     { key: 'outlog', ar: 'سجل حركات الصرف', en: 'Out log' },
     { key: 'production', ar: 'سجل الإنتاج', en: 'Production log' },
     { key: 'daily-production', ar: 'التقرير اليومي', en: 'Daily report' },
