@@ -307,7 +307,7 @@
   const REPORT_LABELS = {
     ar: {
       company: App.OFFICIAL_COMPANY,
-      daily: 'تقرير حجوزات البكر اليومية',
+      daily: 'تقرير متابعة البكر اليومية',
       combined: 'كشف متابعة حجوزات البكر للعملاء',
       resDate: 'تاريخ الحجز',
       printedAt: 'تاريخ الطباعة',
@@ -353,7 +353,7 @@
     const S = computeAll();
 
     host.innerHTML = `
-      <div class="page-head"><h2>${ar() ? 'حجوزات البكر اليومية للعملاء' : 'Daily customer reel reservations'}</h2>
+      <div class="page-head"><h2>${ar() ? 'متابعة البكر اليومية للعملاء' : 'Daily customer reel reservations'}</h2>
         <div class="head-actions">
           <button class="btn btn-primary" id="rv-new">+ ${ar() ? 'حجز جديد' : 'New reservation'}</button>
           <button class="btn btn-ghost" id="rv-history-toggle">▤ ${ar() ? 'سجل كل الحجوزات السابقة' : 'All reservation history'}</button>
