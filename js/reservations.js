@@ -218,6 +218,7 @@
       if (r.cancelled) continue; /* حجز ملغى بالكامل: مستبعد نهائيًا */
       if (dateFilter && String(r.date || '') !== String(dateFilter)) continue; /* يوم مستقل */
       const s = S.snapshot.get(r.id);
+      if (s && s.status === 'transferred') continue; /* محوّل بالكامل: خارج قائمة اليوم */
       const custKey = App.canonicalCustomer(r.customer || '');
       if (customerKeys && !customerKeys.has(custKey)) continue;
       for (const st of s.items.values()) {
@@ -363,7 +364,7 @@
           
         </div></div>
       <div class="card notice-card resv-notice">
-        <strong>${ar() ? 'نظام حجوزات يومي — يوم مستقل لكل تاريخ' : 'Daily reservation register'}</strong>
+        <strong>${ar() ? 'متابعة يومية — يوم مستقل لكل تاريخ' : 'Daily reservation register'}</strong>
         <div class="small muted">${ar()
           ? 'اختر التاريخ لعرض أو تسجيل حجوزات ذلك اليوم. كل يوم له حجوزاته وسجلاته المستقلة، ولا يُرحَّل أي حجز تلقائيًا إلى يوم آخر، وتبقى حجوزات الأيام السابقة سجلًا تاريخيًا. الحجوزات متابعة فقط — لا تخصم ولا تضيف من المخزون.'
           : 'Pick a date to view or register that day’s reservations. Each day is independent; nothing is carried over automatically. Reservations are tracking-only and never change inventory.'}</div>
