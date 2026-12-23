@@ -39,7 +39,7 @@ const PRECACHE = [
   './js/quality-issues.js',
   './js/monthly-loading.js?v=v57-products',
   './js/issuedocs.js?v=v69-noconflict',
-  './js/reservations.js?v=v59-reslabel',
+  './js/reservations.js?v=v61-reslive',
   './js/daily-production.js?v=v4-edit',
   './js/monthly-production.js',
   './js/daily-production-comparison.js',
