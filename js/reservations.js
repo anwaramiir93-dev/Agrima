@@ -366,7 +366,7 @@
       <div class="card notice-card resv-notice">
         <strong>${ar() ? 'متابعة يومية — يوم مستقل لكل تاريخ' : 'Daily reservation register'}</strong>
         <div class="small muted">${ar()
-          ? 'اختر التاريخ. كل يوم له حجوزاته وسجلّه المستقل، وحجوزات الأيام السابقة للمتابعة فقط، مش بتخصم ولا تضيف من المخزون.'
+          ? 'اختر التاريخ. كل يوم له سجلّه المستقل، والأيام السابقة للمتابعة فقط، مش بتخصم ولا تضيف من المخزون.'
           : 'Pick a date to view or register that day’s reservations. Each day is independent; nothing is carried over automatically. Reservations are tracking-only and never change inventory.'}</div>
       </div>
       <div class="card filters resv-day-filters">
