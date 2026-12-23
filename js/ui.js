@@ -13,7 +13,7 @@
       reelsAdd: 'تسجيل البكر', rolls: 'إدارة الرولات والبكر', production: 'سجل الإنتاج',
       outlog: 'سجل حركات الصرف', customers: 'العملاء', importExport: 'الاستيراد والتصدير',
       issuedocs: 'أذون الصرف', issuedoc: 'عرض إذن صرف',
-      reservations: 'حجوزات البكر اليومية', reservationDetails: 'تفاصيل الحجز', reservationForm: 'حجز عميل جديد',
+      reservations: 'متابعة البكر اليومية', reservationDetails: 'تفاصيل الحجز', reservationForm: 'حجز عميل جديد',
       additions: 'إنتاج وإضافات', withdrawals: 'الصرف والمبيعات', history: 'سجل الحركات',
       reports: 'التقارير', products: 'إدارة الأصناف', backup: 'النسخ الاحتياطي',
       settings: 'الإعدادات',
