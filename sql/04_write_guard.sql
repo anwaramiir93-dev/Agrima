@@ -1,102 +1,146 @@
 -- ============================================================================
 -- 04_write_guard.sql — "view only" that the database actually enforces
 --
--- WHAT THIS CHANGES
---   Until now every active member could read AND write every data table:
---   one policy per table, for all operations, granted to any member. The
---   screens hid the buttons, but the API would accept a write from any
---   signed-in account.
+-- REWRITTEN. The first draft of this file was unsafe to run on a project
+-- that already has 03_auth.sql installed, which the live project does:
 --
---   This file adds one function that answers "may this account write" and
---   splits each data table's single policy into a read policy for members
---   and write policies for writers. An account marked as a viewer — either
---   role 'viewer' or the marker "viewer" in its permissions list — keeps
---   reading everything and loses every write.
+--   * it dropped each table's _read policy (scoped: agrima_can_table(t,false))
+--     and replaced it with agrima_is_member() — that WIDENS reads, every
+--     active account could read all 13 tables instead of only the tables its
+--     screens cover;
+--   * it added _write_ins / _write_upd / _write_del guarded by
+--     agrima_can_write() — "any active non-viewer may write" — which WIDENS
+--     writes to every table for every editor, and it never dropped 03's
+--     scoped _insert / _update / _delete policies, so the two sets combine
+--     with OR and the wider rule wins;
+--   * its role test `role <> 'viewer'` can never be true: agrima_profiles
+--     carries check (role in ('admin','user')), so a viewer row cannot exist;
+--   * nothing in it stops a duplicate import.
 --
---   Tables covered: products, transactions, rolls, reels, permits,
---   customers, suppliers, purchases, receives, supreturns, qualityissues,
---   audit, settings.
---   Tables not covered on purpose: agrima_profiles (no write policy exists
---   for signed-in users at all — accounts are changed only through the
---   admin functions, which already check the admin role), and the auth
---   schema, which is Supabase's own.
+-- WHAT THIS VERSION DOES — narrowing only, no widening anywhere:
 --
--- HOW TO RUN IT
---   Supabase dashboard → SQL Editor → New query → paste this whole file →
---   Run. It is safe to run twice.
+--   1. re-creates the per-table policies exactly as 03_auth.sql defines them,
+--      so every account keeps the read and write rights its screens give it
+--      (on the live project this changes nothing; on a project that only ran
+--      02_rls.sql it replaces the blanket rule with the scoped one);
+--   2. drops any leftover blanket policy named <table>_member_all (removing
+--      it can only narrow);
+--   3. gives agrima_can_table() one more rule: an account whose permission
+--      list carries the marker "viewer" may read what its screens allow and
+--      may not write anything. The admin keeps full access even if the marker
+--      sits on his own row, so he cannot lock himself out.
 --
--- HOW TO CONFIRM IT WORKED
---   Run the verification query at the bottom. Every data table must show
---   one *_read policy and three *_write policies, and none must show
---   *_member_all.
+-- THE ONE BEHAVIOUR CHANGE: any account that carries "viewer" in its
+-- permissions list becomes read-only in the database. On the live project
+-- that is the account "ahmed" (permissions: dashboard, inventory, issuedocs,
+-- reservations, production, monthly-loading, reports, viewer). Until this
+-- runs, "viewer" means nothing to the app or the database — nothing in js/
+-- reads it — so that account can still record permits and transactions
+-- through the screens it has. If he is meant to record, remove the "viewer"
+-- marker from his account BEFORE running this file, or run it with the two
+-- marked lines left out.
+--
+-- WHAT THIS FILE DELIBERATELY DOES NOT TOUCH
+--   * agrima_profiles: still self-row-or-admin read, still written only
+--     through the admin functions;
+--   * the screen -> table map agrima_perm_map;
+--   * the admin bypass, the audit-write allowance for every member, the anon
+--     revokes, and the table grants;
+--   * no rows are read, written or deleted anywhere.
+--
+-- HOW TO RUN: Supabase dashboard -> SQL Editor -> New query -> paste the
+-- whole file -> Run. Safe to run twice.
+--
+-- HOW TO CONFIRM: the select at the bottom lists every agrima_ policy. Each
+-- of the 13 data tables must show exactly _read, _insert, _update, _delete
+-- and no _member_all.
 -- ============================================================================
 
-create or replace function public.agrima_can_write()
+-- 1) the decision function, with the viewer rule --------------------------
+create or replace function public.agrima_can_table(p_tbl text, p_write boolean default false)
 returns boolean
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1
-    from public.agrima_profiles
-    where user_id = (select auth.uid())
-      and active = true
-      and coalesce(role, 'user') <> 'viewer'
-      and not (coalesce(permissions, '[]'::jsonb) @> '["viewer"]'::jsonb)
-  )
+ select
+   public.agrima_is_admin()
+   or (
+     /* every member may record what they did in the activity log */
+     p_write
+     and regexp_replace(p_tbl, '^agrima_', '') = 'audit'
+     and public.agrima_is_member()
+   )
+   or exists (
+     select 1
+     from public.agrima_profiles p
+     join public.agrima_perm_map m on m.tbl = regexp_replace(p_tbl, '^agrima_', '')
+     where p.user_id = (select auth.uid())
+       and p.active = true
+       /* a viewer reads, never writes */
+       and not (p_write and coalesce(p.permissions, '[]'::jsonb) @> '["viewer"]'::jsonb)
+       and p.permissions ? m.route
+       and (case when p_write then m.can_write else m.can_read end)
+   )
 $$;
 
-revoke all on function public.agrima_can_write() from public, anon;
-grant execute on function public.agrima_can_write() to authenticated;
+revoke all on function public.agrima_can_table(text, boolean) from public, anon;
+grant execute on function public.agrima_can_table(text, boolean) to authenticated;
 
+-- 2) the same scoped policies 03_auth.sql installs, re-asserted ------------
+--    (identical definitions: this is a no-op on the live project)
 do $$
+declare s text;
 declare t text;
 begin
-  foreach t in array array[
-    'agrima_products','agrima_transactions','agrima_rolls','agrima_reels',
-    'agrima_permits','agrima_customers','agrima_suppliers','agrima_purchases',
-    'agrima_receives','agrima_supreturns','agrima_qualityissues','agrima_audit',
-    'agrima_settings'
-  ] loop
-    execute format('alter table public.%I enable row level security', t);
+ foreach s in array array[
+ 'products','transactions','rolls','reels','permits','customers','suppliers',
+ 'purchases','receives','supreturns','qualityissues','audit','settings'
+ ] loop
+ t := 'agrima_' || s;
+ execute format('alter table public.%I enable row level security', t);
 
-    -- the old blanket policy goes
-    execute format('drop policy if exists %I on public.%I', t || '_member_all', t);
+ execute format('drop policy if exists %I on public.%I', t || '_member_all', t);
+ execute format('drop policy if exists %I on public.%I', t || '_read', t);
+ execute format('drop policy if exists %I on public.%I', t || '_insert', t);
+ execute format('drop policy if exists %I on public.%I', t || '_update', t);
+ execute format('drop policy if exists %I on public.%I', t || '_delete', t);
 
-    -- read: any active member
-    execute format('drop policy if exists %I on public.%I', t || '_read', t);
-    execute format(
-      'create policy %I on public.%I for select
-         using (public.agrima_is_member())', t || '_read', t);
+ execute format(
+ 'create policy %I on public.%I for select
+ using (public.agrima_can_table(%L, false))', t || '_read', t, s);
+ execute format(
+ 'create policy %I on public.%I for insert
+ with check (public.agrima_can_table(%L, true))', t || '_insert', t, s);
+ execute format(
+ 'create policy %I on public.%I for update
+ using (public.agrima_can_table(%L, true))
+ with check (public.agrima_can_table(%L, true))', t || '_update', t, s, s);
+ execute format(
+ 'create policy %I on public.%I for delete
+ using (public.agrima_can_table(%L, true))', t || '_delete', t, s);
 
-    -- write: only accounts that may write
-    execute format('drop policy if exists %I on public.%I', t || '_write_ins', t);
-    execute format(
-      'create policy %I on public.%I for insert
-         with check (public.agrima_can_write())', t || '_write_ins', t);
-
-    execute format('drop policy if exists %I on public.%I', t || '_write_upd', t);
-    execute format(
-      'create policy %I on public.%I for update
-         using (public.agrima_can_write())
-         with check (public.agrima_can_write())', t || '_write_upd', t);
-
-    execute format('drop policy if exists %I on public.%I', t || '_write_del', t);
-    execute format(
-      'create policy %I on public.%I for delete
-         using (public.agrima_can_write())', t || '_write_del', t);
-
-    -- hard privileges stay as they are: authenticated may ask, anon may not
-    execute format('revoke all on table public.%I from anon', t);
-    execute format('grant select, insert, update, delete on table public.%I to authenticated', t);
-  end loop;
+ execute format('revoke all on table public.%I from anon', t);
+ execute format('grant select, insert, update, delete on table public.%I to authenticated', t);
+ end loop;
 end $$;
 
--- verification: every data table should show one *_read and three *_write
--- policies, and no *_member_all
+-- 3) confirm: one _read, one _insert, one _update, one _delete per table,
+--    and no _member_all left anywhere
 select tablename, policyname, cmd
 from pg_policies
 where schemaname = 'public' and tablename like 'agrima\_%'
 order by tablename, policyname;
+
+-- 4) rollback, if it ever has to be undone
+-- create or replace function public.agrima_can_table(p_tbl text, p_write boolean default false)
+-- returns boolean language sql stable security definer set search_path = public as $$
+--  select public.agrima_is_admin()
+--   or (p_write and regexp_replace(p_tbl, '^agrima_', '') = 'audit' and public.agrima_is_member())
+--   or exists (select 1 from public.agrima_profiles p
+--    join public.agrima_perm_map m on m.tbl = regexp_replace(p_tbl, '^agrima_', '')
+--    where p.user_id = (select auth.uid()) and p.active = true
+--      and p.permissions ? m.route
+--      and (case when p_write then m.can_write else m.can_read end))
+-- $$;
