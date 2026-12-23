@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v161-noweightnote';
+const CACHE = 'agrima-v162-reslabel';
 
 const PRECACHE = [
   './',
@@ -27,7 +27,7 @@ const PRECACHE = [
   './js/agrima-cloud.js?v=v19-storefill',
   './js/agrima-ui.js?v=v12-ui',
   './js/agrima-legacy-import.js?v=v1',
-  './js/permissions.js?v=v59-cloud',
+  './js/permissions.js?v=v60-reslabel',
   './js/ui.js',
   './js/table-filters.js',
   './js/transactions.js?v=v53-nontax50',
@@ -39,7 +39,7 @@ const PRECACHE = [
   './js/quality-issues.js',
   './js/monthly-loading.js?v=v57-products',
   './js/issuedocs.js?v=v69-noconflict',
-  './js/reservations.js?v=v57-products',
+  './js/reservations.js?v=v59-reslabel',
   './js/daily-production.js?v=v4-edit',
   './js/monthly-production.js',
   './js/daily-production-comparison.js',
