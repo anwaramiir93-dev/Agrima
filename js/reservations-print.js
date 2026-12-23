@@ -121,7 +121,7 @@
     const totals = app.reservationReportTotals(rows);
     const isDaily = !!opts.date;
     const title = opts.title || (isDaily
-      ? (app.reservationReportLabels ? app.reservationReportLabels().daily : 'تقرير حجوزات البكر اليومية')
+      ? (app.reservationReportLabels ? app.reservationReportLabels().daily : 'تقرير متابعة البكر اليومية')
       : (app.reservationReportLabels ? app.reservationReportLabels().combined : 'كشف متابعة حجوزات البكر للعملاء'));
     const subtitle = [];
     if (isDaily) {
