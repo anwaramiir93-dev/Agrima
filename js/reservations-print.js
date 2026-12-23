@@ -1,5 +1,5 @@
 /* =========================================================================
-   reservations-print.js — طباعة حجوزات البكر (اليومية + الكشف المجمّع)
+   reservations-print.js — طباعة متابعات البكر (اليومية + الكشف المجمّع)
    -------------------------------------------------------------------------
    القاعدة: آلية طباعة موحدة لكل التقارير — النماذج تُبنى هنا ثم تُطبع
    عبر App.printModel (محرك A4 الموحد في app.js/reports.js) الذي يقسم
@@ -7,9 +7,9 @@
    في نهاية الكشف فقط.
    مصدر الأرقام واحد: reservationReportRows من reservations.js — لا نسخة
    طباعة مستقلة ولا حساب ثانٍ.
-   • «طباعة هذا اليوم»: حجوزات اليوم المحدد فقط (تاريخ الحجز في الترويسة).
+   • «طباعة هذا اليوم»: متابعات اليوم المحدد فقط (تاريخ الحجز في الترويسة).
    • «طباعة كشف مجمّع»: اختيار عميل واحد أو عدة عملاء أو الكل — ثم تُطبع
-     جميع بنود حجوزات العملاء المحددين (الحجوزات الملغاة مستبعدة).
+     جميع بنود متابعات العملاء المحددين (المتابعات الملغاة مستبعدة).
    القراءة والطباعة فقط — لا تعديل أي بيانات.
    ========================================================================= */
 (function (global) {
@@ -18,10 +18,10 @@
   const LABELS = {
     ar: {
       print: 'طباعة هذا اليوم', multi: 'طباعة كشف مجمّع', choose: 'اختيار العملاء للطباعة',
-      chooseSub: 'يُطبع الكشف المجمّع لجميع بنود حجوزات العملاء المحددين — الحجوزات الملغاة بالكامل مستبعدة.',
+      chooseSub: 'يُطبع الكشف المجمّع لجميع بنود متابعات العملاء المحددين — المتابعات الملغاة بالكامل مستبعدة.',
       all: 'تحديد الكل', none: 'إلغاء التحديد', run: 'طباعة المحدد', cancel: 'إلغاء',
-      noRes: 'لا توجد حجوزات متاحة للطباعة.',
-      noItems: 'لا توجد بنود حجوزات للطباعة بهذه المعايير.',
+      noRes: 'لا توجد متابعات متاحة للطباعة.',
+      noItems: 'لا توجد بنود متابعات للطباعة بهذه المعايير.',
       selectOne: 'حدد عميلًا واحدًا على الأقل.',
       resDate: 'تاريخ الحجز', printedAt: 'تاريخ الطباعة',
     },
@@ -113,7 +113,7 @@
     const app = global.App;
     const labels = L();
     if (!app || typeof app.reservationReportRows !== 'function' || typeof app.printModel !== 'function') {
-      global.alert(ar() ? 'افتح قسم حجوزات العملاء أولًا للطباعة.' : 'Open the reservations section first.');
+      global.alert(ar() ? 'افتح قسم متابعات العملاء أولًا للطباعة.' : 'Open the reservations section first.');
       return;
     }
     const rows = app.reservationReportRows(opts.customerKeys || null, opts.date || null);
@@ -122,7 +122,7 @@
     const isDaily = !!opts.date;
     const title = opts.title || (isDaily
       ? (app.reservationReportLabels ? app.reservationReportLabels().daily : 'تقرير متابعة البكر اليومية')
-      : (app.reservationReportLabels ? app.reservationReportLabels().combined : 'كشف متابعة حجوزات البكر للعملاء'));
+      : (app.reservationReportLabels ? app.reservationReportLabels().combined : 'كشف متابعات البكر للعملاء'));
     const subtitle = [];
     if (isDaily) {
       subtitle.push(labels.resDate + ': ' + isoLabel(opts.date));
@@ -159,7 +159,7 @@
     });
   }
 
-  /* طباعة يوم محدد (زر «طباعة هذا اليوم» في لوحة الحجوزات) */
+  /* طباعة يوم محدد (زر «طباعة هذا اليوم» في لوحة المتابعات) */
   function printDay(dateIso) {
     printReservations({ date: dateIso });
   }
