@@ -370,7 +370,7 @@
           : 'Pick a date to view or register that day’s reservations. Each day is independent; nothing is carried over automatically. Reservations are tracking-only and never change inventory.'}</div>
       </div>
       <div class="card filters resv-day-filters">
-        <label class="fl"><span>${ar() ? 'التاريخ' : 'Date'}</span>
+        <label class="fl"><span>${ar() ? 'تاريخ الحجز' : 'Reservation date'}</span>
           <input type="date" id="rv-date" value="${esc(selDate())}"></label>
         <label class="fl"><span>${ar() ? 'العميل' : 'Customer'}</span>
           <select id="rv-cust"><option value="">${ar() ? 'الكل' : 'All'}</option>
