@@ -6,14 +6,14 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v168-mutabaat';
+const CACHE = 'agrima-v169-topdatelabel';
 
 const PRECACHE = [
   './',
   './index.html',
   './manifest.json',
   './assets/icons/amirix-mark.svg',
-  './css/style.css?v=v110-filters2',
+  './css/style.css?v=v118-topdatelabel',
   './js/customer-profiles.js',
   './css/print.css?v=v51-printfill',
   './css/ui-system.css?v=v13-dashstack',
