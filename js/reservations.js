@@ -1,20 +1,20 @@
 /* =========================================================================
-   reservations.js — حجوزات البكر للعملاء (النظام اليومي — يوم بيومه)
+   reservations.js — متابعات البكر للعملاء (النظام اليومي — يوم بيومه)
    -------------------------------------------------------------------------
    ⚠ القاعدة الأهم: هذا القسم نظام تتبع وتنظيم مستقل فقط — لا ينفذ أي
    عملية مخزنية أو إنتاجية أو مالية أو صرف فعليًا:
-   • الحجوزات لا تخصم ولا تضيف من المخزون إطلاقًا.
-   • الحجوزات لا تعدل سجلات الإنتاج ولا أذون الصرف.
+   • المتابعات لا تخصم ولا تضيف من المخزون إطلاقًا.
+   • المتابعات لا تعدل سجلات الإنتاج ولا أذون الصرف.
    • التحويل بين العملاء تسجيل تتبع فقط — لا يعدل المخزون.
 
    النظام اليومي (يوم بيومه):
-   • عند فتح القسم يظهر تاريخ اليوم تلقائيًا، وكل يوم له حجوزاته وسجلاته
+   • عند فتح القسم يظهر تاريخ اليوم تلقائيًا، وكل يوم له متابعاته وسجلاته
      المستقلة (الحجز مرتبط بحقل تاريخه ولا يُرحَّل تلقائيًا لليوم التالي).
-   • يمكن اختيار تاريخ آخر لإضافة أو مراجعة حجوزات ذلك اليوم، وكل حجوزات
+   • يمكن اختيار تاريخ آخر لإضافة أو مراجعة متابعات ذلك اليوم، وكل متابعات
      الأيام السابقة تبقى سجلًا تاريخيًا يمكن الرجوع إليه.
    • لا يتغير الرصيد الفعلي للمخزون بأي شكل عند تسجيل أو تعديل أو حذف حجز.
 
-   جدول الحجوزات — ترتيب الأعمدة إلزامي:
+   جدول المتابعات — ترتيب الأعمدة إلزامي:
      اسم العميل | النوع | الجرام | المقاس | عدد البكر
    عمودا «المتاح» و«المحمّل» أُزيلان نهائيًا من هذا القسم مع كل الحسابات
    والفلاتر وعناصر الواجهة المرتبطة بهما (توزيع FCFS على المخزون، بطاقات
@@ -23,7 +23,7 @@
 
    التخزين: مفاتيح LocalStorage مستقلة تمامًا عن قاعدة البيانات التشغيلية
    (IndexedDB) — لا تلمس أي مفتاح قائم:
-     agrima_customer_reservations          الحجوزات وبنودها
+     agrima_customer_reservations          المتابعات وبنودها
      agrima_reservation_transfers          التحويلات بين العملاء
      agrima_reservation_cancellations      سجل الإلغاءات
      agrima_reservation_delivery_links     روابط أذون الصرف (سجل تاريخي محفوظ)
@@ -74,7 +74,7 @@
       return true;
     } catch (e) {
       console.error('[reservations] write failed for "' + key + '"', e);
-      toast(ar() ? 'تعذر حفظ بيانات الحجوزات محليًا (مساحة التخزين ممتلئة؟)' : 'Failed to save reservation data locally', 'err');
+      toast(ar() ? 'تعذر حفظ بيانات المتابعات محليًا (مساحة التخزين ممتلئة؟)' : 'Failed to save reservation data locally', 'err');
       return false;
     }
   }
@@ -266,7 +266,7 @@
       actions: t('actions'),
       total: ar() ? 'الإجمالي' : 'Total',
       items: ar() ? 'بند' : 'items',
-      empty: ar() ? 'لا توجد حجوزات في هذا اليوم — سجّل حجزًا جديدًا' : 'No reservations for this date',
+      empty: ar() ? 'لا توجد متابعات في هذا اليوم — سجّل حجزًا جديدًا' : 'No reservations for this date',
       details: ar() ? 'تفاصيل الحجز' : 'Details',
       trf: ar() ? 'تحويل كمية لعميل آخر' : 'Transfer',
       cnl: ar() ? 'إلغاء كمية/حجز' : 'Cancel',
@@ -309,7 +309,7 @@
     ar: {
       company: App.OFFICIAL_COMPANY,
       daily: 'تقرير متابعة البكر اليومية',
-      combined: 'كشف متابعة حجوزات البكر للعملاء',
+      combined: 'كشف متابعات البكر للعملاء',
       resDate: 'تاريخ الحجز',
       printedAt: 'تاريخ الطباعة',
       sign1: 'توقيع المسؤول', sign2: 'توقيع أمين المخزن',
@@ -345,7 +345,7 @@
     return [...seen.keys()].filter((k) => k !== 'الإنتاج').sort((a, b) => a.localeCompare(b, 'ar'));
   }
 
-  /* ================= 4) لوحة الحجوزات اليومية (#reservations) ================= */
+  /* ================= 4) لوحة المتابعات اليومية (#reservations) ================= */
   function renderReservations(host) {
     /* التاريخ المحدد: اليوم افتراضيًا — ويُحفظ بين عمليات إعادة الرسم */
     if (!App.resvSelectedDate) App.resvSelectedDate = todayISO();
@@ -357,7 +357,7 @@
       <div class="page-head"><h2>${ar() ? 'متابعة البكر اليومية للعملاء' : 'Daily customer reel reservations'}</h2>
         <div class="head-actions">
           <button class="btn btn-primary" id="rv-new">+ ${ar() ? 'حجز جديد' : 'New reservation'}</button>
-          <button class="btn btn-ghost" id="rv-history-toggle">▤ ${ar() ? 'سجل كل الحجوزات السابقة' : 'All reservation history'}</button>
+          <button class="btn btn-ghost" id="rv-history-toggle">▤ ${ar() ? 'سجل كل المتابعات السابقة' : 'All reservation history'}</button>
           <button class="btn btn-primary resv-multi-print-btn" id="rv-print-multi" title="${ar() ? 'طباعة كشف مجمّع لعملاء محددين' : 'Print combined statement for selected customers'}">▤ ${ar() ? 'طباعة كشف مجمّع' : 'Print combined report'}</button>
           <button class="btn btn-ghost resv-print-btn" id="rv-print">▤ ${ar() ? 'طباعة هذا اليوم' : 'Print this day'}</button>
           
@@ -379,7 +379,7 @@
         <button class="btn btn-ghost" id="rv-clear">${t('reset')}</button>
       </div>
       <div class="card resv-history-card" id="rv-history-card" hidden>
-        <div class="card-head-row"><h3>${ar() ? 'سجل كل الحجوزات السابقة' : 'All reservations history'}</h3>
+        <div class="card-head-row"><h3>${ar() ? 'سجل كل المتابعات السابقة' : 'All reservations history'}</h3>
           <span class="muted small" id="rv-history-count"></span></div>
         <div class="filters resv-history-filters">
           <label class="fl"><span>${ar() ? 'بحث باسم العميل' : 'Search customer'}</span>
@@ -449,7 +449,7 @@
           <td class="actions-cell"><button class="btn btn-sm btn-ghost" data-history-day="${esc(x.date)}">${ar() ? 'عرض اليوم' : 'View day'}</button>
           <button class="icon-btn" data-history-open="${esc(x.reservation.id)}" title="${ar() ? 'تفاصيل الحجز' : 'Details'}">👁</button>
           ${!x.reservation.cancelled ? `<button class="icon-btn" data-history-edit="${esc(x.reservation.id)}" title="${t('edit')}">✎</button>` : ''}
-          </td></tr>`).join('') : `<tr><td colspan="9" class="empty">${ar() ? 'لا توجد حجوزات مطابقة للبحث' : 'No matching reservations'}</td></tr>`}</tbody>
+          </td></tr>`).join('') : `<tr><td colspan="9" class="empty">${ar() ? 'لا توجد متابعات مطابقة للبحث' : 'No matching reservations'}</td></tr>`}</tbody>
       </table>`;
       tableHost.querySelectorAll('[data-history-day]').forEach(btn => btn.addEventListener('click', () => {
         App.resvSelectedDate = btn.dataset.historyDay;
@@ -461,7 +461,7 @@
         refreshRows();
         card.hidden = true;
         host.classList.remove('resv-history-open');
-        host.querySelector('#rv-history-toggle').textContent = ar() ? '▤ سجل كل الحجوزات السابقة' : '▤ All reservation history';
+        host.querySelector('#rv-history-toggle').textContent = ar() ? '▤ سجل كل المتابعات السابقة' : '▤ All reservation history';
       }));
       tableHost.querySelectorAll('[data-history-open]').forEach(btn => btn.addEventListener('click', () => {
         App.pendingReservationId = btn.dataset.historyOpen;
@@ -498,7 +498,7 @@
       const dayCustomers = new Set(rows.map((x) => x.customerKey)).size;
       const I = global.UI.ICON;
       box.innerHTML = [
-        { icon: I.products, num: fmtNum(dayReservations), label: ar() ? 'حجوزات هذا اليوم' : 'Reservations on this date', accent: 'teal' },
+        { icon: I.products, num: fmtNum(dayReservations), label: ar() ? 'متابعات هذا اليوم' : 'Reservations on this date', accent: 'teal' },
         { icon: I.add, num: fmtNum(tot.qty), label: ar() ? 'عدد البكر المحجوزة هذا اليوم' : 'Reels reserved on this date', accent: 'green' },
         { icon: I.balance, num: fmtNum(dayCustomers), label: ar() ? 'عدد العملاء هذا اليوم' : 'Customers on this date', accent: 'teal' },
         
@@ -510,7 +510,7 @@
         </div>`).join('');
       const title = host.querySelector('#rv-day-title');
       if (title) title.textContent = ar()
-        ? `حجوزات يوم ${fmtDate(selDate())}${selectedCustomer() ? ' — ' + selectedCustomer() : ''}`
+        ? `متابعات يوم ${fmtDate(selDate())}${selectedCustomer() ? ' — ' + selectedCustomer() : ''}`
         : `Reservations of ${fmtDate(selDate())}`;
     }
 
@@ -553,7 +553,7 @@
       card.hidden = !card.hidden;
       host.classList.toggle('resv-history-open', !card.hidden);
       host.querySelector('#rv-history-toggle').textContent = card.hidden
-        ? (ar() ? '▤ سجل كل الحجوزات السابقة' : '▤ All reservation history')
+        ? (ar() ? '▤ سجل كل المتابعات السابقة' : '▤ All reservation history')
         : (ar() ? 'إخفاء السجل الشامل' : 'Hide history');
       if (!card.hidden) renderHistory();
     });
@@ -611,7 +611,7 @@
 
   /* حذف حجز: مسموح فقط للحجز الذي ليس عليه أي سجلات (تحويل/إلغاء) —
      الحجز الذي له سجلات يُلغى بدلًا من حذفه حفاظًا على السجل التاريخي.
-     الحذف لا يلمس المخزون ولا الإنتاج إطلاقًا (الحجوزات تتبع فقط). */
+     الحذف لا يلمس المخزون ولا الإنتاج إطلاقًا (المتابعات تتبع فقط). */
   function deleteReservation(reservationId, onDone) {
     const res = Store.find('reservations', reservationId);
     if (!res) return;
@@ -626,7 +626,7 @@
     confirmDialog({
       title: ar() ? 'حذف الحجز' : 'Delete reservation',
       message: ar()
-        ? `حذف حجز #${fmtNum(res.seq)} للعميل ${res.customer} بتاريخ ${fmtDate(res.date)} نهائيًا؟\nالحجوزات متابعة فقط — الحذف لا يلمس المخزون أو الإنتاج أو أذون الصرف.`
+        ? `حذف حجز #${fmtNum(res.seq)} للعميل ${res.customer} بتاريخ ${fmtDate(res.date)} نهائيًا؟\nالمتابعات متابعة فقط — الحذف لا يلمس المخزون أو الإنتاج أو أذون الصرف.`
         : 'Delete this reservation permanently? Inventory is never affected.',
       danger: true,
     }).then((ok) => {
@@ -643,7 +643,7 @@
   function openTransferModal(reservationId, itemId, onDone) {
     const S = computeAll();
     const candidates = S.reservations.filter((r) => !r.cancelled && S.snapshot.get(r.id).totals.remaining > 0);
-    if (!candidates.length) { toast(ar() ? 'لا توجد حجوزات نشطة بكمية متبقية للتحويل' : 'No active reservations with remaining qty', 'warn'); return; }
+    if (!candidates.length) { toast(ar() ? 'لا توجد متابعات نشطة بكمية متبقية للتحويل' : 'No active reservations with remaining qty', 'warn'); return; }
     if (reservationId && !candidates.some((r) => r.id === reservationId)) {
       toast(ar() ? 'لا توجد كمية متبقية في هذا الحجز للتحويل' : 'No remaining qty in this reservation', 'warn');
       return;
@@ -883,10 +883,10 @@
       <div class="page-head"><h2>${existing
         ? (ar() ? `تعديل حجز #${fmtNum(existing.seq)} — ${esc(existing.customer)}` : 'Edit reservation')
         : (ar() ? 'حجز عميل جديد' : 'New customer reservation')}</h2>
-        <div class="head-actions"><button class="btn btn-ghost" id="rf-back">← ${ar() ? 'حجوزات العملاء' : 'Reservations'}</button></div></div>
+        <div class="head-actions"><button class="btn btn-ghost" id="rf-back">← ${ar() ? 'متابعات العملاء' : 'Reservations'}</button></div></div>
       <div class="card form-card">
         <p class="muted small form-sub">${ar()
-          ? 'سجل طلب عميل من البكر على تاريخ محدد: العميل والتاريخ وملاحظات وبنود (الصنف/الجرام/المقاس/الكمية المطلوبة). كل يوم له حجوزاته المستقلة، والوزن التقديري = المقاس × الكمية × المعامل — للتتبع فقط دون أي عملية مخزنية.'
+          ? 'سجل طلب عميل من البكر على تاريخ محدد: العميل والتاريخ وملاحظات وبنود (الصنف/الجرام/المقاس/الكمية المطلوبة). كل يوم له متابعاته المستقلة، والوزن التقديري = المقاس × الكمية × المعامل — للتتبع فقط دون أي عملية مخزنية.'
           : 'Register a customer reel request for a specific date — tracking only.'}</p>
         <form id="rf-form" novalidate>
           <div class="form-grid">
@@ -1079,8 +1079,8 @@
     App.pendingReservationId = null;
     const res = id ? Store.find('reservations', id) : null;
     if (!res) {
-      host.innerHTML = `<div class="card error-card">${ar() ? 'لا يوجد حجز محدد — ارجع إلى قائمة الحجوزات.' : 'No reservation selected.'}
-        <div style="margin-top:.6rem"><button class="btn btn-primary" id="rd-back0">← ${ar() ? 'حجوزات العملاء' : 'Reservations'}</button></div></div>`;
+      host.innerHTML = `<div class="card error-card">${ar() ? 'لا يوجد حجز محدد — ارجع إلى قائمة المتابعات.' : 'No reservation selected.'}
+        <div style="margin-top:.6rem"><button class="btn btn-primary" id="rd-back0">← ${ar() ? 'متابعات العملاء' : 'Reservations'}</button></div></div>`;
       const b0 = host.querySelector('#rd-back0'); if (b0) b0.addEventListener('click', () => App.navigate('reservations'));
       return;
     }
@@ -1093,7 +1093,7 @@
     host.innerHTML = `
       <div class="page-head"><h2>${ar() ? `حجز #${fmtNum(res.seq)} — ${esc(res.customer)}` : `Reservation #${fmtNum(res.seq)}`}</h2>
         <div class="head-actions">
-          <button class="btn btn-ghost" id="rd-back">← ${ar() ? 'حجوزات العملاء' : 'Reservations'}</button>
+          <button class="btn btn-ghost" id="rd-back">← ${ar() ? 'متابعات العملاء' : 'Reservations'}</button>
           ${!res.cancelled ? `<button class="btn btn-ghost" id="rd-edit">✎ ${t('edit')}</button>` : ''}
           ${!res.cancelled ? `<button class="btn btn-danger" id="rd-del">🗑 ${ar() ? 'حذف الحجز' : 'Delete'}</button>` : ''}
         </div></div>
@@ -1121,7 +1121,7 @@
           <div class="stat-label">${esc(c.label)}</div>
         </div>`).join('')}
       </div>
-      ${s.receivedViaTransfers > 0 ? `<div class="card weight-line">${ar() ? 'مستلم عبر تحويلات من حجوزات عملاء آخرين (عرض مستقل — لا يُدمج مع المطلوب):' : 'Received via transfers (displayed separately):'} <strong>${fmtNum(s.receivedViaTransfers)}</strong> ${t('rolls')}</div>` : ''}
+      ${s.receivedViaTransfers > 0 ? `<div class="card weight-line">${ar() ? 'مستلم عبر تحويلات من متابعات عملاء آخرين (عرض مستقل — لا يُدمج مع المطلوب):' : 'Received via transfers (displayed separately):'} <strong>${fmtNum(s.receivedViaTransfers)}</strong> ${t('rolls')}</div>` : ''}
 
       <div class="card">
         <div class="card-head-row"><h3>${ar() ? 'بنود الحجز والمتابعة' : 'Reservation items'}</h3>
