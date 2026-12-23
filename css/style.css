@@ -2082,3 +2082,13 @@ body.modal-open { overflow: hidden; }
   color: var(--text-2) !important;
   white-space: nowrap !important;
 }
+
+
+/* v118-topdatelabel — «التاريخ» في سطر لوحده فوق شريحة التاريخ في الشريط العلوي */
+.topbar-date-wrap {
+  display: none; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0;
+}
+.topbar-date-label {
+  font-size: 10.5px; line-height: 1; font-weight: 600; color: var(--text-2); white-space: nowrap;
+}
+@media (min-width: 1024px) { .topbar-date-wrap { display: flex; } }
