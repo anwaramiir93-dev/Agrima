@@ -359,8 +359,8 @@
           <button class="btn btn-ghost" id="rv-history-toggle">▤ ${ar() ? 'سجل كل الحجوزات السابقة' : 'All reservation history'}</button>
           <button class="btn btn-primary resv-multi-print-btn" id="rv-print-multi" title="${ar() ? 'طباعة كشف مجمّع لعملاء محددين' : 'Print combined statement for selected customers'}">▤ ${ar() ? 'طباعة كشف مجمّع' : 'Print combined report'}</button>
           <button class="btn btn-ghost resv-print-btn" id="rv-print">▤ ${ar() ? 'طباعة هذا اليوم' : 'Print this day'}</button>
-          <button class="btn btn-ghost" id="rv-trf-log">${ar() ? 'سجل التحويلات' : 'Transfer history'}</button>
-          <button class="btn btn-ghost" id="rv-cnl-log">${ar() ? 'سجل الإلغاءات' : 'Cancellation history'}</button>
+          
+          
         </div></div>
       <div class="card notice-card resv-notice">
         <strong>${ar() ? 'نظام حجوزات يومي — يوم مستقل لكل تاريخ' : 'Daily reservation register'}</strong>
@@ -500,8 +500,8 @@
         { icon: I.products, num: fmtNum(dayReservations), label: ar() ? 'حجوزات هذا اليوم' : 'Reservations on this date', accent: 'teal' },
         { icon: I.add, num: fmtNum(tot.qty), label: ar() ? 'عدد البكر المحجوزة هذا اليوم' : 'Reels reserved on this date', accent: 'green' },
         { icon: I.balance, num: fmtNum(dayCustomers), label: ar() ? 'عدد العملاء هذا اليوم' : 'Customers on this date', accent: 'teal' },
-        { icon: I.countOut, num: fmtNum(S2.grand.transferred), label: ar() ? 'محوّلة بين العملاء (تراكمي)' : 'Transferred (all time)', accent: 'amber' },
-        { icon: I.out, num: fmtNum(S2.grand.cancelled), label: ar() ? 'ملغاة (تراكمي)' : 'Cancelled (all time)', accent: 'red' },
+        
+        
       ].map((c) => `<div class="stat-card accent-${c.accent}">
           <div class="stat-icon">${c.icon}</div>
           <div class="stat-num">${c.num}</div>
@@ -572,8 +572,7 @@
       App.pendingReservationFormDate = selDate(); /* الحجز يُسجل على اليوم المعروض */
       App.navigate('reservation-form');
     });
-    host.querySelector('#rv-trf-log').addEventListener('click', () => openTransfersLog());
-    host.querySelector('#rv-cnl-log').addEventListener('click', () => openCancellationsLog());
+    
     host.querySelector('#rv-print').addEventListener('click', () => {
       if (typeof App.printReservationsDay === 'function') App.printReservationsDay(selDate());
       else toast(ar() ? 'وحدة الطباعة لم تُحمّل بعد' : 'Print module not loaded yet', 'warn');
@@ -638,74 +637,6 @@
     });
   }
 
-  /* ================= 5) سجل التحويلات العام ================= */
-  function openTransfersLog() {
-    const S = computeAll();
-    const list = S.transfers.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-    const node = el(`<div class="resv-log">
-      ${list.length ? `<div class="table-wrap"><table class="data-table">
-        <thead><tr><th>${ar() ? 'التاريخ' : 'Date'}</th><th>${ar() ? 'من الحجز' : 'From'}</th>
-        <th>${ar() ? 'العميل الأصلي' : 'Original customer'}</th><th>${ar() ? 'إلى عميل' : 'To customer'}</th>
-        <th>${ar() ? 'الصنف' : 'Product'}</th><th class="num">${ar() ? 'الجرام' : 'GSM'}</th>
-        <th class="num">${ar() ? 'المقاس' : 'Size'}</th><th class="num">${ar() ? 'الكمية' : 'Qty'}</th>
-        <th>${ar() ? 'الحالة' : 'Status'}</th><th>${t('notes')}</th></tr></thead>
-        <tbody>${list.map((x) => `
-          <tr>
-            <td data-label="${t('date')}">${fmtDate(x.date)}</td>
-            <td data-label="${ar() ? 'من الحجز' : 'From'}"><button class="voucher-no" data-jump="${esc(x.fromReservationId)}">حجز #${fmtNum(x.fromReservationSeq)}</button></td>
-            <td data-label="${ar() ? 'الأصلي' : 'Original'}">${esc(x.fromCustomer)}</td>
-            <td data-label="${ar() ? 'إلى' : 'To'}">${esc(x.toCustomer)}</td>
-            <td data-label="${ar() ? 'الصنف' : 'Product'}">${esc(App.productFamily(x.quality))}</td>
-            <td class="num" data-label="${t('gsm')}">${fmtNum(x.gsm)}</td>
-            <td class="num" data-label="${t('size')}">${fmtNum(x.size)}</td>
-            <td class="num" data-label="${ar() ? 'الكمية' : 'Qty'}"><strong>${fmtNum(x.qty)}</strong></td>
-            <td data-label="${ar() ? 'الحالة' : 'Status'}">${x.status === 'active'
-              ? `<span class="resv-chip resv-st-open">${ar() ? 'ساري' : 'active'}</span>`
-              : `<span class="resv-chip resv-st-cancelled">${ar() ? 'ملغي' : 'cancelled'}${x.cancelReason ? ' — ' + esc(x.cancelReason) : ''}</span>`}</td>
-            <td data-label="${t('notes')}">${esc(x.notes || '—')}</td>
-          </tr>`).join('')}</tbody>
-      </table></div>`
-      : `<div class="empty" style="padding:1.2rem">${ar() ? 'لا توجد تحويلات بعد' : 'No transfers yet'}</div>`}
-    </div>`);
-    node.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => {
-      closeModal(); App.pendingReservationId = b.dataset.jump; App.navigate('reservation-details');
-    }));
-    openModal(node, { title: ar() ? 'سجل التحويلات بين العملاء (تتبع فقط)' : 'Transfer history', wide: true });
-  }
-
-  /* ================= 6) سجل الإلغاءات العام ================= */
-  function openCancellationsLog() {
-    const S = computeAll();
-    const list = S.cancellations.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-    const node = el(`<div class="resv-log">
-      ${list.length ? `<div class="table-wrap"><table class="data-table">
-        <thead><tr><th>${ar() ? 'التاريخ' : 'Date'}</th><th>${ar() ? 'الحجز' : 'Reservation'}</th>
-        <th>${ar() ? 'العميل' : 'Customer'}</th><th>${ar() ? 'الصنف' : 'Product'}</th>
-        <th class="num">${ar() ? 'الجرام' : 'GSM'}</th><th class="num">${ar() ? 'المقاس' : 'Size'}</th>
-        <th class="num">${ar() ? 'الكمية الملغاة' : 'Cancelled qty'}</th><th>${ar() ? 'النطاق' : 'Scope'}</th>
-        <th>${ar() ? 'السبب' : 'Reason'}</th></tr></thead>
-        <tbody>${list.map((x) => {
-          const s = S.snapshot.get(x.reservationId);
-          return `<tr>
-            <td data-label="${t('date')}">${fmtDate(x.date)}</td>
-            <td data-label="${ar() ? 'الحجز' : 'Reservation'}">${s ? `<button class="voucher-no" data-jump="${esc(x.reservationId)}">حجز #${fmtNum(s.reservation.seq)}</button>` : '—'}</td>
-            <td data-label="${ar() ? 'العميل' : 'Customer'}">${esc(x.customer || (s ? s.reservation.customer : ''))}</td>
-            <td data-label="${ar() ? 'الصنف' : 'Product'}">${esc(App.productFamily(x.quality))}</td>
-            <td class="num" data-label="${t('gsm')}">${fmtNum(x.gsm)}</td>
-            <td class="num" data-label="${t('size')}">${fmtNum(x.size)}</td>
-            <td class="num" data-label="${ar() ? 'الملغاة' : 'Cancelled'}"><strong>${fmtNum(x.qty)}</strong></td>
-            <td data-label="${ar() ? 'النطاق' : 'Scope'}">${x.level === 'reservation' ? (ar() ? 'إلغاء حجز كامل' : 'whole reservation') : (x.level === 'item' ? (ar() ? 'بند كامل' : 'whole item') : (ar() ? 'جزء من بند' : 'partial'))}</td>
-            <td data-label="${ar() ? 'السبب' : 'Reason'}">${esc(x.reason || '—')}</td>
-          </tr>`;
-        }).join('')}</tbody>
-      </table></div>`
-      : `<div class="empty" style="padding:1.2rem">${ar() ? 'لا توجد إلغاءات' : 'No cancellations'}</div>`}
-    </div>`);
-    node.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => {
-      closeModal(); App.pendingReservationId = b.dataset.jump; App.navigate('reservation-details');
-    }));
-    openModal(node, { title: ar() ? 'سجل الإلغاءات (لا يؤثر على المخزون أو الإنتاج)' : 'Cancellation history', wide: true });
-  }
   /* ================= 7) حوار التحويل بين العملاء =================
      سجل مستقل فقط: لا يخصم/يضيف مخزونًا — الكمية تبقى مرتبطة بالحجز الأصلي */
   function openTransferModal(reservationId, itemId, onDone) {
