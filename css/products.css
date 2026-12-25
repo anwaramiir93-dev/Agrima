@@ -1,0 +1,111 @@
+/* =========================================================================
+   products.css — شاشة «إدارة الأصناف» (#products) فقط
+   تنسيق فقط: لا يغيّر أي سلوك أو بيانات أو نصوص.
+   يعتمد على رموز التصميم الموجودة في style.css و ui-system.css.
+   ========================================================================= */
+
+/* ---------- 1) رأس الصفحة: العنوان + الإجراء الأساسي ---------- */
+.pr-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.pr-head h2 { margin: 0; margin-inline-end: auto; }
+.pr-head .pr-add { flex: 0 0 auto; }
+
+/* ---------- 2) بطاقة أنواع الورق ---------- */
+.pr-types-head { display: flex; flex-direction: column; gap: .3rem; }
+.pr-types-title { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.pr-types-title h3 { margin: 0; font-size: .95rem; font-weight: 800; color: var(--text); }
+.pr-types-head p { margin: 0; line-height: 1.7; max-width: 68ch; }
+.pr-types .btn-sm { min-height: 32px; padding: 0 .7rem; font-size: .78rem; border-radius: var(--ui-r-xs); }
+
+.pt-list { display: grid; gap: .5rem; grid-template-columns: 1fr; margin-top: .8rem; }
+.pt-row {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .42rem .5rem .42rem .6rem;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.pt-name { display: flex; align-items: center; gap: .5rem; min-width: 0; flex: 1 1 auto; }
+.pt-name strong {
+  font-size: .9rem; font-weight: 700; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pt-name .badge { flex: 0 0 auto; }
+.pt-actions { display: flex; gap: .35rem; flex: 0 0 auto; }
+
+/* ---------- 3) بطاقة الأصناف: شريط أدوات + جدول ---------- */
+.pr-card { padding: 0; overflow: hidden; }
+.pr-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  padding: .55rem .85rem; border-bottom: 1px solid var(--line); background: var(--card);
+}
+.pr-table { border: 0; border-radius: 0; }
+
+.pr-table .data-table { min-width: 0; font-size: .86rem; }
+.pr-table .data-table thead th { padding: .55rem .85rem; }
+.pr-table .data-table tbody td { padding: .5rem .85rem; }
+.pr-table .data-table tbody tr:nth-child(even) { background: transparent; }
+.pr-table .pr-row:hover { background: var(--hover-bg); }
+.pr-table .pr-row td { border-bottom: 1px solid var(--line); }
+.pr-table .pr-row:last-child td { border-bottom: 0; }
+.pr-table .pr-bal { font-weight: 800; }
+.pr-table .icon-btn { width: 34px; height: 34px; min-height: 34px; font-size: .8rem; }
+.pr-table .actions-cell, .pr-table .pr-act-h { text-align: end; }
+.pr-table .actions-cell .icon-btn + .icon-btn { margin-inline-start: .3rem; }
+
+/* عنوان المجموعة (نوع الورق) بدل خلية مكررة وفارغة في كل صف */
+.pr-table .pr-group td {
+  padding: .45rem .85rem;
+  background: var(--brand-soft);
+  color: var(--primary-dark);
+  font-weight: 800; font-size: .84rem;
+  border-top: 1px solid var(--brand-line);
+  border-bottom: 1px solid var(--brand-line);
+}
+.pr-table .pr-group:first-child td { border-top: 0; }
+
+/* ---------- 4) من 720px: أنواع الورق في صف أفقي ---------- */
+@media (min-width: 720px) {
+  .pt-list { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+}
+
+/* ---------- 5) الهاتف: صف الصنف = بطاقة سطرين ---------- */
+@media (max-width: 639.5px) {
+  .pr-types { padding: .8rem; }
+  .pr-types-head p { font-size: .8rem; }
+  .pt-list { gap: .45rem; margin-top: .7rem; }
+
+  .pr-table .data-table,
+  .pr-table .data-table tbody { display: block; min-width: 0; }
+  .pr-table .data-table thead { display: none; }
+
+  .pr-table .data-table tbody tr.pr-group { display: block; margin: 0; padding: 0; border: 0; }
+  .pr-table .pr-group td { display: block; padding: .5rem .85rem; }
+
+  .pr-table .data-table tbody tr.pr-row {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas:
+      "gsm size . bal"
+      "src src  . act";
+    align-items: center;
+    column-gap: .6rem; row-gap: .3rem;
+    margin: 0; padding: .55rem .85rem;
+    border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
+    position: static; overflow: visible;
+  }
+  .pr-table .data-table tbody tr.pr-row > td {
+    display: flex; align-items: baseline; gap: .3rem;
+    padding: 0; border: 0; border-radius: 0; white-space: normal;
+  }
+  .pr-table .pr-row td::before {
+    content: attr(data-label);
+    font-size: .72rem; font-weight: 700; color: var(--text-3);
+  }
+  .pr-table .pr-gsm { grid-area: gsm; }
+  .pr-table .pr-size { grid-area: size; }
+  .pr-table .pr-bal { grid-area: bal; justify-self: end; font-size: .95rem; }
+  .pr-table .pr-src { grid-area: src; }
+  .pr-table .pr-row .actions-cell { grid-area: act; justify-self: end; align-items: center; gap: .3rem; }
+  .pr-table .pr-row .actions-cell::before { content: none; }
+  .pr-table .pr-row .icon-btn { width: 40px; height: 40px; min-height: 40px; }
+  .pr-types .btn-sm { min-height: 36px; padding: 0 .8rem; }
+}
