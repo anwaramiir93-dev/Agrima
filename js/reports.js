@@ -566,7 +566,7 @@
           <div class="sig"><span>${lang() ? 'مدير المخزن' : 'Warehouse manager'}</span><i></i></div>
         </div>
       </div>` : ''}
-      <div class="rp-page-footer"><span class="rp-footer-rights">AMIRIX | Smart Paper Manufacturing ERP — All Rights Reserved © 2026</span><span class="rp-footer-developer">Developed by: Amir Anwar Mohamed</span></div>
+      <div class="rp-page-footer"><span class="rp-footer-rights">${esc(App.copyrightLine())}</span><span class="rp-footer-developer">Developed by: Amir Anwar Mohamed</span></div>
     </div>`);
   }
   App.paginateReport = function (model) {

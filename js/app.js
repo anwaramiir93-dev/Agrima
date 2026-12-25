@@ -45,6 +45,33 @@
   App.OFFICIAL_COMPANY = 'اجريماسترز للاستثمار والتنمية الزراعية';
   App.companyName = () => App.state.settings.companyName || App.OFFICIAL_COMPANY;
 
+  /* ---------------- سطر حقوق النشر — سنة واحدة لكل التطبيق ----------------
+     السنة لا تنزل أبداً عن 2027، وبعدها تتجدد وحدها من ساعة الجهاز،
+     فلا حاجة لتعديلها في ديسمبر كل سنة. */
+  App.COPYRIGHT_MIN_YEAR = 2027;
+  App.copyrightYear = () => Math.max(App.COPYRIGHT_MIN_YEAR, new Date().getFullYear());
+  App.copyrightLine = () => 'AMIRIX | Smart Paper Manufacturing ERP — All Rights Reserved © ' + App.copyrightYear();
+  App.printFooterText = () => App.copyrightLine() + '\nDeveloped by: Amir Anwar Mohamed';
+
+  /* تذييل الورق: صندوق @page السفلي في print.css — هنا يُكتب نصه فقط.
+     يستدعى عند الإقلاع وقبل كل طباعة (beforeprint) حتى لا تتأخر السنة. */
+  App.applyPrintFooter = function () {
+    try {
+      let tag = document.getElementById('print-footer-style');
+      if (!tag) {
+        tag = document.createElement('style');
+        tag.id = 'print-footer-style';
+        document.head.appendChild(tag);
+      }
+      const text = App.copyrightLine().replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      tag.textContent = '@page { @bottom-center { content: "' + text
+        + '\\A Developed by: Amir Anwar Mohamed"; white-space: pre;'
+        + ' font: 400 6.5pt/1.25 Arial, sans-serif; color: #000; text-align: center; } }';
+    } catch (e) { /* الطباعة تعمل بالسطر الاحتياطي في print.css */ }
+  };
+  App.applyPrintFooter();
+  global.addEventListener('beforeprint', () => App.applyPrintFooter());
+
   /**
    * محرك الطباعة الموحد لكل التقارير: يبني صفحات A4 مقسمة فعليًا عبر
    * App.paginateReport (ترويسة + إجماليات آخر صفحة + توقيعات + تذييل رابط
