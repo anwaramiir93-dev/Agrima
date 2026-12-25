@@ -206,7 +206,7 @@
             </table>
           </section>
           <p class="mp-print-footnote">تم استخراج بيانات الإنتاج من البكر المسجلة في إدارة الرولات خلال الفترة ونطاق الأكواد المحددين.</p>
-          <footer class="mp-print-footer">AMIRIX | Smart Paper Manufacturing ERP — All Rights Reserved © 2026</footer>
+          <footer class="mp-print-footer">${esc(App.copyrightLine())}</footer>
         </div>
         <div class="mp-print-page mp-print-sales">
           <header class="mp-print-head">
@@ -227,7 +227,7 @@
             </table>
           </section>
           ${missingWeightLines?'<p class="mp-print-note">تنبيه: '+fmt(missingWeightLines)+' سطر صرف لا يحتوي على وزن فعلي مسجل؛ تم استبعاده من إجمالي الوزن دون تقدير.</p>':''}
-          <footer class="mp-print-footer">AMIRIX | Smart Paper Manufacturing ERP — All Rights Reserved © 2026</footer>
+          <footer class="mp-print-footer">${esc(App.copyrightLine())}</footer>
         </div>`;
 
     };
