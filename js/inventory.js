@@ -196,20 +196,27 @@
   /* ================= Product management ================= */
   function renderProducts(host) {
     host.innerHTML = `
-      <div class="page-head"><h2>${esc(t('products'))}</h2>
-        <div class="head-actions">
-          <label class="chk"><input type="checkbox" id="pr-all"> ${lang() ? 'إظهار كل المقاسات (حتى الرصيد الصفر)' : 'show all sizes (incl. zero)'}</label>
-          <button class="btn btn-primary" id="pr-add">+ ${lang() ? 'مقاس جديد' : 'New size'}</button>
-        </div></div>
-      <section class="card" style="margin-bottom:14px">
-        <div class="card-head-row"><div><h3>${lang() ? 'أنواع الورق المعتمدة' : 'Paper types'}</h3><p class="muted small">${lang() ? 'أضف أنواعًا جديدة أو عدّل أسماءها أو أوقف استخدامها دون حذف الحركات القديمة.' : 'Add, rename or disable types without deleting historical movements.'}</p></div>
-          <button class="btn btn-primary" id="pf-add">+ ${lang() ? 'إضافة نوع ورق' : 'Add paper type'}</button></div>
-        <div id="pf-list" class="filters" style="margin-top:10px"></div>
+      <div class="page-head pr-head"><h2>${esc(t('products'))}</h2>
+        <button class="btn btn-primary pr-add" id="pr-add">+ ${lang() ? 'مقاس جديد' : 'New size'}</button></div>
+      <section class="card pr-types">
+        <div class="pr-types-head">
+          <div class="pr-types-title">
+            <h3>${lang() ? 'أنواع الورق المعتمدة' : 'Paper types'}</h3>
+            <button class="btn btn-ghost btn-sm pr-types-add" id="pf-add">+ ${lang() ? 'إضافة نوع ورق' : 'Add paper type'}</button>
+          </div>
+          <p class="muted small">${lang() ? 'أضف أنواعًا جديدة أو عدّل أسماءها أو أوقف استخدامها دون حذف الحركات القديمة.' : 'Add, rename or disable types without deleting historical movements.'}</p>
+        </div>
+        <div id="pf-list" class="pt-list"></div>
       </section>
-      <div class="card table-wrap"><table class="data-table">
-        <thead><tr><th>${t('quality')}</th><th>${t('gsm')}</th><th>${t('size')}</th>
-          <th class="num">${t('balance')}</th><th>${lang() ? 'المصدر' : 'Source'}</th><th>${t('actions')}</th></tr></thead>
-        <tbody id="pr-rows"></tbody></table></div>`;
+      <section class="card pr-card">
+        <div class="pr-toolbar">
+          <label class="chk pr-all"><input type="checkbox" id="pr-all"> ${lang() ? 'إظهار كل المقاسات (حتى الرصيد الصفر)' : 'show all sizes (incl. zero)'}</label>
+        </div>
+        <div class="table-wrap pr-table"><table class="data-table">
+          <thead><tr><th>${t('gsm')}</th><th>${t('size')}</th>
+            <th class="num">${t('balance')}</th><th>${lang() ? 'المصدر' : 'Source'}</th><th class="pr-act-h">${t('actions')}</th></tr></thead>
+          <tbody id="pr-rows"></tbody></table></div>
+      </section>`;
 
     function draw() {
       const showAll = host.querySelector('#pr-all').checked;
@@ -230,17 +237,17 @@
         const family = familyOf(p.quality);
         const showFamily = !shownFamilies.has(family);
         shownFamilies.add(family);
-        return `<tr>
-          <td data-label="${t('quality')}">${showFamily ? esc(family) : ''}</td>
-          <td data-label="${t('gsm')}">${fmtNum(p.gsm)}</td>
-          <td data-label="${t('size')}">${fmtNum(p.size)}</td>
-          <td data-label="${t('balance')}" class="num">${fmtNum(b ? b.net : 0)}</td>
-          <td data-label="${lang() ? 'المصدر' : 'Source'}">${esc(p.source || '')}</td>
+        const net = b ? Number(b.net) : 0;
+        return `${showFamily ? `<tr class="pr-group"><td colspan="5">${esc(family)}</td></tr>` : ''}<tr class="pr-row">
+          <td class="pr-gsm" data-label="${t('gsm')}">${fmtNum(p.gsm)}</td>
+          <td class="pr-size" data-label="${t('size')}">${fmtNum(p.size)}</td>
+          <td class="pr-bal num${net > 0 ? ' pos' : net < 0 ? ' neg' : ''}" data-label="${t('balance')}">${fmtNum(net)}</td>
+          <td class="pr-src" data-label="${lang() ? 'المصدر' : 'Source'}">${p.source ? `<span class="badge badge-src-excel">${esc(p.source)}</span>` : ''}</td>
           <td class="actions-cell">
             <button class="icon-btn" data-edit="${p.id}" title="${t('edit')}">✎</button>
             <button class="icon-btn danger" data-del="${p.id}" title="${t('del')}">🗑</button>
           </td></tr>`;
-      }).join('') : `<tr><td colspan="6" class="empty">${lang() ? 'لا توجد أصناف برصيد — فعّل الإظهار الكل' : 'no items with stock'}</td></tr>`;
+      }).join('') : `<tr><td colspan="5" class="empty">${lang() ? 'لا توجد أصناف برصيد — فعّل الإظهار الكل' : 'no items with stock'}</td></tr>`;
       host.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => editProduct(Number(b.dataset.edit))));
       host.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
         const p = App.state.products.find((x) => x.id === Number(b.dataset.del));
@@ -305,10 +312,10 @@
       const rows = Array.isArray(App.state.settings.productFamilies) ? App.state.settings.productFamilies.map((x) => typeof x === 'string' ? { name: x, active: true } : x) : [];
       const box = host.querySelector('#pf-list');
       if (!box) return;
-      box.innerHTML = rows.length ? rows.map((r, i) => `<div class="card-head-row" style="padding:8px 0;border-bottom:1px solid var(--line)">
-        <strong>${esc(r.name)}</strong><span class="muted small">${r.active === false ? (lang() ? 'موقوف' : 'Inactive') : (lang() ? 'نشط' : 'Active')}</span>
-        <span class="head-actions"><button class="btn btn-ghost btn-sm" data-pf-edit="${i}">${lang() ? 'تعديل' : 'Rename'}</button>
-        <button class="btn btn-ghost btn-sm" data-pf-toggle="${i}">${r.active === false ? (lang() ? 'تفعيل' : 'Enable') : (lang() ? 'إيقاف' : 'Disable')}</button></span></div>`).join('') : '<span class="muted small">—</span>';
+      box.innerHTML = rows.length ? rows.map((r, i) => `<div class="pt-row">
+        <div class="pt-name"><strong>${esc(r.name)}</strong><span class="badge${r.active === false ? ' badge-void' : ''}">${r.active === false ? (lang() ? 'موقوف' : 'Inactive') : (lang() ? 'نشط' : 'Active')}</span></div>
+        <div class="pt-actions"><button class="btn btn-ghost btn-sm" data-pf-edit="${i}">${lang() ? 'تعديل' : 'Rename'}</button>
+        <button class="btn btn-ghost btn-sm" data-pf-toggle="${i}">${r.active === false ? (lang() ? 'تفعيل' : 'Enable') : (lang() ? 'إيقاف' : 'Disable')}</button></div></div>`).join('') : '<span class="muted small">—</span>';
       box.querySelectorAll('[data-pf-edit]').forEach((b) => b.addEventListener('click', () => editFamily(Number(b.dataset.pfEdit))));
       box.querySelectorAll('[data-pf-toggle]').forEach((b) => b.addEventListener('click', async () => {
         const list = rows.map((x) => Object.assign({}, x)), i = Number(b.dataset.pfToggle);
