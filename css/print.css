@@ -21,12 +21,24 @@
    محمّل بوسم media="print").
    ========================================================================= */
 
-@page { size: A4 portrait; margin: 10mm; }
+/* ===== تذييل واحد لكل ورقة مطبوعة =====
+   صندوق @page السفلي (bottom-center) يتكرر تلقائياً في أسفل كل ورقة،
+   داخل هامش الورقة نفسها — لا يغطي المحتوى ولا يضيف ورقة فارغة،
+   ولا يغيّر قياس صندوق الصفحة (10mm) الذي يقيس عليه محرك الترقيم.
+   النص الكامل (بسنة حقوق النشر المتجددة) تكتبه app.js في #print-footer-style
+   عند الإقلاع وقبل كل طباعة؛ هذا السطر احتياط فقط لو تعطّل الجافاسكربت. */
+@page {
+  size: A4 portrait; margin: 10mm;
+  @bottom-center {
+    content: "AMIRIX | Smart Paper Manufacturing ERP — All Rights Reserved © 2027\A Developed by: Amir Anwar Mohamed";
+    white-space: pre; font: 400 6.5pt/1.25 Arial, sans-serif; color: #000; text-align: center;
+  }
+}
 
 /* صفحة عرضية اختيارية للتقارير العريضة (model.orientation = 'landscape') */
 @page wide { size: A4 landscape; margin: 8mm; }
 
-/* مساحة سفلية مستقلة لتذييل تقرير الإنتاج اليومي */
+/* مساحة سفلية مستقلة لتقرير الإنتاج اليومي */
 @page daily-production { size: A4 portrait; margin: 10mm 10mm 16mm; }
 
 @media print {
@@ -271,43 +283,7 @@
     padding: 0 !important;
     background: #fff !important;
   }
-  /* عنصر ثابت داخل التقرير يتكرر تلقائياً أسفل كل صفحة مطبوعة */
-  .dp-report-sheet::before {
-    content: "Developed by: Amir Anwar Mohamed";
-    position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: -14mm !important;
-    display: block !important;
-    color: #000 !important;
-    background: #fff !important;
-    text-align: center !important;
-    direction: ltr !important;
-    white-space: nowrap !important;
-    font: 400 6.5pt/1.2 Arial, sans-serif !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-  .dp-report-sheet::after {
-    content: "AMIRIX | Smart Paper Manufacturing ERP — All Rights Reserved © 2026";
-    position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: -10mm !important;
-    display: block !important;
-    box-sizing: border-box !important;
-    border-top: .25mm solid #555 !important;
-    padding-top: 2mm !important;
-    margin: 0 !important;
-    color: #000 !important;
-    background: #fff !important;
-    text-align: center !important;
-    direction: ltr !important;
-    white-space: nowrap !important;
-    font: 400 7pt/1.2 Arial, sans-serif !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
+  /* تذييل الإنتاج اليومي أصبح صندوق @page السفلي الموحّد (أعلى الملف) */
   .dp-report-title { color: #000 !important; background: #fff !important; border-bottom: 2px solid #333 !important; }
   .dp-company-name, .dp-report-title h3 { color: #000 !important; }
   .dp-table { width: 100% !important; min-width: 0 !important; border-collapse: collapse !important; }
@@ -379,4 +355,41 @@
     line-height: 1.35 !important;
   }
   .rp-table { font-size: 11.5px !important; }
+}
+
+/* =========================================================================
+   v52 — تذييل موحّد على كل ورقة + تنظيف ورق الشاشات
+   -------------------------------------------------------------------------
+   1) التذييل الوحيد في الطباعة هو صندوق @page السفلي (أعلى الملف).
+      كل تذييل قديم داخل الصفحات يُخفى هنا حتى لا يتكرر مرتين.
+   2) عناصر التحكم التي كانت تتسرّب إلى الورق في بعض الشاشات
+      (سجل مشاكل الجودة: البطاقات الإحصائية وشريط الفلاتر).
+   3) قواعد سلامة الورق: لا صف مقسوم، لا قصّ للجدول، لا ورقة فارغة أخيرة.
+   ========================================================================= */
+@media print {
+  /* 1) تذييلات قديمة داخل الصفحات — لا تُطبع، التذييل يأتي من @page */
+  .rp-page-footer, .mp-print-footer, .rp-footer-rights, .rp-footer-developer,
+  .dp-report-sheet::before, .dp-report-sheet::after { display: none !important; }
+
+  /* 2) تسريبات الشاشة */
+  #app #qi-stats, #app #qi-filters, #app #qi-print-head + .card.filters,
+  #app .stats-grid.mb-4 { display: none !important; }
+  .qi-actions, .qi-entry-row, .resv-item-actions { display: none !important; }
+
+  /* 3) سلامة الورق */
+  thead { display: table-header-group !important; }
+  tfoot { display: table-footer-group !important; }
+  tr, .rp-ob, .sig-row, .resv-meta-grid, .stats-grid > *, .mp-print-summary > div,
+  .mp-print-section h3, .resv-print-signatures {
+    break-inside: avoid !important; page-break-inside: avoid !important;
+  }
+  .rp-table, .data-table, .resv-unified-table, .mp-print-section table {
+    width: 100% !important; max-width: 100% !important;
+  }
+  .rp-table td, .rp-table th, .data-table td, .data-table th,
+  .resv-unified-table td, .resv-unified-table th { overflow-wrap: anywhere; }
+  /* آخر عنصر في الصفحة لا يحمل هامشاً يدفع ورقة فارغة بعده */
+  body > *:last-child, #print-root > *:last-child, #print-root-model > *:last-child,
+  .print-page > *:last-child { margin-bottom: 0 !important; }
+  html, body { overflow: visible !important; }
 }
