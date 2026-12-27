@@ -971,6 +971,61 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
   function installTopbar() {
     const chip = document.getElementById('topbar-sync');
     const logoutBtn = document.getElementById('topbar-logout');
+    const bar = document.querySelector('.topbar');
+    let avatarBtn = document.getElementById('topbar-avatar');
+    let pop = document.getElementById('topbar-pop');
+    if (bar && !avatarBtn) {
+      avatarBtn = document.createElement('button');
+      avatarBtn.id = 'topbar-avatar';
+      avatarBtn.type = 'button';
+      avatarBtn.className = 'topbar-avatar';
+      avatarBtn.hidden = true;
+      avatarBtn.setAttribute('aria-haspopup', 'true');
+      avatarBtn.setAttribute('aria-expanded', 'false');
+      if (logoutBtn && logoutBtn.parentNode) logoutBtn.parentNode.insertBefore(avatarBtn, logoutBtn);
+      else bar.appendChild(avatarBtn);
+    }
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'topbar-pop';
+      pop.className = 'topbar-pop';
+      pop.hidden = true;
+      document.body.appendChild(pop);
+    }
+
+    /* الحساب بيعرض الاسم الظاهر: أول حرف هو الأيقونة، والاسم هو الترحيب.
+       اسم الدخول بديل فقط لو مفيش اسم ظاهر. */
+    const who = (s) => String((s && (s.fullName || s.username)) || '').trim();
+    const letter = (name) => (Array.from(name)[0] || '؟');
+    const isViewer = () => !!(global.PERM && global.PERM.isViewer && global.PERM.isViewer());
+    const roleLabel = () => ((global.PERM && global.PERM.roleLabel) ? global.PERM.roleLabel()
+      : (state.role === 'admin' ? T('مدير النظام', 'System admin') : T('مستخدم', 'User')));
+    const typeLabel = () => (isViewer() ? T('عرض وطباعة فقط', 'View only') : T('تعديل كامل', 'Full edit'));
+    const fillPop = (name) => {
+      if (!pop) return;
+      const av = '<span class="tp-av' + (isViewer() ? ' is-viewer' : '') + '">' + esc(letter(name)) + '</span>';
+      pop.innerHTML = '<div class="tp-head">' + av
+        + '<span class="tp-name">' + esc(T('أهلاً ', 'Welcome ') + name) + '</span></div>'
+        + '<div class="tp-row"><span class="tp-k">' + esc(T('الدور', 'Role')) + '</span><span class="tp-v">' + esc(roleLabel()) + '</span></div>'
+        + '<div class="tp-row"><span class="tp-k">' + esc(T('نوع الحساب', 'Account')) + '</span><span class="tp-v">' + esc(typeLabel()) + '</span></div>';
+    };
+    function closePop() {
+      if (!pop || pop.hidden) return;
+      pop.hidden = true;
+      if (avatarBtn) avatarBtn.setAttribute('aria-expanded', 'false');
+    }
+    function openPop() {
+      if (!pop || !avatarBtn || avatarBtn.hidden) return;
+      pop.hidden = false;
+      avatarBtn.setAttribute('aria-expanded', 'true');
+      const r = avatarBtn.getBoundingClientRect();
+      const w = pop.offsetWidth || 214;
+      let left = Math.round(r.left);
+      if (left + w > global.innerWidth - 8) left = global.innerWidth - 8 - w;
+      if (left < 8) left = 8;
+      pop.style.left = left + 'px';
+      pop.style.top = Math.round(r.bottom + 8) + 'px';
+    }
     const paint = (s) => {
       if (chip) {
         chip.hidden = !s || !s.signedIn;
@@ -1002,10 +1057,37 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
         logoutBtn.hidden = !(s && s.signedIn);
         logoutBtn.title = s && s.username ? (T('تسجيل الخروج من ', 'Sign out from ') + s.username) : T('تسجيل الخروج', 'Sign out');
       }
+      const name = (s && s.signedIn) ? who(s) : '';
+      if (avatarBtn) {
+        avatarBtn.hidden = !name;
+        if (name) {
+          avatarBtn.textContent = letter(name);
+          avatarBtn.title = T('حسابي', 'My account');
+          avatarBtn.setAttribute('aria-label', T('حسابي', 'My account'));
+          avatarBtn.classList.toggle('is-viewer', isViewer());
+        }
+      }
+      if (!name) closePop(); else fillPop(name);
     };
     paint(status());
     global.addEventListener('agrima-cloud-status', (e) => paint(e.detail));
     if (chip) chip.addEventListener('click', () => { if (state.signedIn) syncNow(); });
+    if (avatarBtn && !avatarBtn.dataset.bound) {
+      avatarBtn.dataset.bound = '1';
+      avatarBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (pop && !pop.hidden) closePop(); else openPop();
+      });
+      document.addEventListener('click', (ev) => {
+        if (!pop || pop.hidden) return;
+        if (pop.contains(ev.target) || avatarBtn.contains(ev.target)) return;
+        closePop();
+      });
+      document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' || ev.key === 'Esc') closePop(); });
+      global.addEventListener('resize', closePop);
+      global.addEventListener('scroll', closePop, true);
+      global.addEventListener('hashchange', closePop);
+    }
     if (logoutBtn) {
       logoutBtn.addEventListener('click', () => {
         if (!global.confirm(T('تسجيل الخروج؟ بيانات هذا الجهاز لا تُحذف.', 'Sign out? Data on this device is not deleted.'))) return;

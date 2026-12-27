@@ -2245,3 +2245,63 @@ body[data-route="issuedocs"] .bottom-nav .nav-fab { display: none; }
 .um-more { margin-inline-start: 6px; vertical-align: middle; }
 #um-list td.small { white-space: normal; max-width: 360px; line-height: 1.7; }
 @media (max-width: 720px) { #um-list td.small { max-width: none; } }
+
+/* ===== v123-avatar — أيقونة الحساب في الشريط العلوي + قائمتها =====
+   الأيقونة قعدت في الصف العلوي قبل «خروج» مباشرة (order 5 بين المزامنة 4 والخروج 9
+   في css/ui-system.css). الضغط عليها بيفتح كارت صغير فيه الترحيب بالاسم الظاهر
+   والدور ونوع الحساب. */
+.topbar-avatar {
+  order: 5;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-inline-end: 8px;
+}
+.topbar-avatar:hover { background: var(--primary-dark); }
+.topbar-avatar:focus-visible { outline: 2px solid var(--brand-line); outline-offset: 2px; }
+.topbar-avatar.is-viewer { background: var(--warning, #B0772A); }
+@media (max-width: 640px) {
+  .topbar-avatar { width: 30px; height: 30px; font-size: 13px; margin-inline-end: 6px; }
+}
+
+.topbar-pop {
+  position: fixed;
+  z-index: 9999;
+  width: 214px;
+  padding: 10px 12px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: start;
+}
+.topbar-pop[hidden] { display: none; }
+.topbar-pop .tp-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.topbar-pop .tp-av {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--primary); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: 13px; flex: 0 0 auto;
+}
+.topbar-pop .tp-av.is-viewer { background: var(--warning, #B0772A); }
+.topbar-pop .tp-name { font-weight: 600; font-size: 13.5px; }
+.topbar-pop .tp-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0 1px; }
+.topbar-pop .tp-row + .tp-row { padding-top: 4px; }
+.topbar-pop .tp-k { color: var(--text-2); }
+.topbar-pop .tp-v { font-weight: 600; }
