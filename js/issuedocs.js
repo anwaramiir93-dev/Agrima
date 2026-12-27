@@ -489,6 +489,9 @@
       dayInput.value = global.CALC.toISODate ? global.CALC.toISODate(d) : [
         d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')
       ].join('-');
+      /* التاريخ المرئي لازم يتزامن مع القيمة، وإلا الزر يبان كأنه مش شغال */
+      docsViewMode = 'day';
+      syncDocsViewControls();
       applyFilters();
     });
     host.querySelector('#doc-next-day').addEventListener('click', () => {
@@ -497,6 +500,8 @@
       dayInput.value = [
         d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')
       ].join('-');
+      docsViewMode = 'day';
+      syncDocsViewControls();
       applyFilters();
     });
     dayInput.addEventListener('change', () => {
