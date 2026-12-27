@@ -2239,3 +2239,7 @@ body[data-route="issuedocs"] .bottom-nav .nav-fab { display: none; }
   #app #rep-filters.filters > .fl-btn { grid-column: 1 / -1 !important; justify-content: flex-start !important; }
   #app #rep-filters.filters > .fl-btn .btn { width: 100%; }
 }
+
+/* ===== v175-users — المستخدمون: ملخص الشاشات + تعديل اسم مدير النظام ===== */
+.um-screens { color: var(--text-2); }
+.um-more { margin-inline-start: 6px; vertical-align: middle; }

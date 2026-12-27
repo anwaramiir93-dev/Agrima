@@ -1114,14 +1114,16 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
               <div class="field-hint" id="um-pass-hint">يكتبها هو بنفسه، ٦ أحرف على الأقل، ولا تُعرض بعد الحفظ.</div>
             </div>
           </div>
-          <h3 style="margin:.9rem 0 .4rem">الصلاحية</h3>
-          <div class="perm-switch" id="um-mode">
-            <label><input type="radio" name="um-mode" value="edit" checked> <span>تعديل</span></label>
-            <label><input type="radio" name="um-mode" value="view"> <span>عرض وطباعة فقط</span></label>
+          <div id="um-perm-block">
+            <h3 style="margin:.9rem 0 .4rem">الصلاحية</h3>
+            <div class="perm-switch" id="um-mode">
+              <label><input type="radio" name="um-mode" value="edit" checked> <span>تعديل</span></label>
+              <label><input type="radio" name="um-mode" value="view"> <span>عرض وطباعة فقط</span></label>
+            </div>
+            <p class="muted small" id="um-mode-hint" style="margin:.35rem 0 0">يستطيع الإضافة والتعديل والحذف في الشاشات المختارة.</p>
+            <h3 style="margin:.9rem 0 .4rem">الشاشات المسموحة</h3>
+            <div class="perm-grid" id="um-perms">${permsGrid(['dashboard'])}</div>
           </div>
-          <p class="muted small" id="um-mode-hint" style="margin:.35rem 0 0">يستطيع الإضافة والتعديل والحذف في الشاشات المختارة.</p>
-          <h3 style="margin:.9rem 0 .4rem">الشاشات المسموحة</h3>
-          <div class="perm-grid" id="um-perms">${permsGrid(['dashboard'])}</div>
           <div class="head-actions" style="margin-top:.9rem">
             <button class="btn btn-primary" id="um-save">حفظ</button>
             <button class="btn btn-ghost" id="um-cancel" hidden>إلغاء التعديل</button>
@@ -1153,15 +1155,21 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       r.addEventListener('change', paintModeHint);
     });
 
+    let expandedPerms = new Set();
     function setEditing(user) {
       editing = user || null;
-      $('#um-form-title').textContent = editing ? ('تعديل: ' + (editing.username || '')) : 'إضافة مستخدم';
+      const adminRow = !!(editing && editing.role === 'admin');
+      $('#um-form-title').textContent = editing
+        ? (adminRow ? 'تعديل مدير النظام' : 'تعديل: ' + (editing.username || ''))
+        : 'إضافة مستخدم';
+      const permBlock = $('#um-perm-block');
+      if (permBlock) permBlock.hidden = adminRow;
       $('#um-username').value = editing ? (editing.username || '') : '';
       $('#um-username').disabled = !!editing;
       $('#um-fullname').value = editing ? (editing.full_name || '') : '';
       $('#um-password').value = '';
       $('#um-pass-label').textContent = editing ? 'كلمة مرور جديدة (اتركها فاضية لو مش عايز تغيّرها)' : 'كلمة المرور';
-      const editPerms = editing ? (editing.permissions || []) : [];
+      const editPerms = (editing && !adminRow) ? (editing.permissions || []) : [];
       const isViewer = editPerms.indexOf('viewer') !== -1 || (editing && editing.role === 'viewer');
       const modes = host.querySelectorAll('input[name="um-mode"]');
       if (modes.length) modes[isViewer ? 1 : 0].checked = true;
@@ -1169,6 +1177,24 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       paintModeHint();
       $('#um-cancel').hidden = !editing;
       $('#um-save').textContent = editing ? 'حفظ التعديلات' : 'إضافة المستخدم';
+      $('#um-fullname').placeholder = adminRow ? 'اسم مدير النظام كما يظهر في الشاشة' : 'الاسم الكامل';
+    }
+
+    const screenNames = (perms) => perms
+      .filter((k) => k !== 'viewer')
+      .map((k) => routeLabel(ROUTES.find((r) => r.key === k) || { key: k, ar: k }))
+      .filter(Boolean);
+    function screensCell(u, perms) {
+      if (!perms.length) return '—';
+      const names = screenNames(perms);
+      if (!names.length) return '—';
+      const open = expandedPerms.has(u.user_id);
+      const shown = open ? names : names.slice(0, 2);
+      const rest = names.length - shown.length;
+      const more = open
+        ? `<button class="btn btn-ghost btn-xs um-more" data-act="more" data-id="${esc(u.user_id)}">أقل</button>`
+        : (rest > 0 ? `<button class="btn btn-ghost btn-xs um-more" data-act="more" data-id="${esc(u.user_id)}">+${fmtNum(rest)} المزيد</button>` : '');
+      return `<span class="um-screens">${esc(shown.join(' · '))}</span> ${more}`;
     }
 
     function draw() {
@@ -1187,9 +1213,9 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
               <td>${esc(u.full_name || '—')}</td>
               <td>${isAdmin ? 'مدير النظام' : 'مستخدم'}</td>
               <td>${u.active ? '<span class="badge badge-ok">مفعّل</span>' : '<span class="badge badge-off">موقوف</span>'}</td>
-              <td class="small">${isAdmin ? 'كل الشاشات' : (perms.length ? esc(perms.map((k) => routeLabel(ROUTES.find((r) => r.key === k) || { key: k, ar: k })).join(' · ')) : '—')}</td>
+              <td class="small">${isAdmin ? 'كل الشاشات' : screensCell(u, perms)}</td>
               <td class="head-actions">
-                ${isAdmin ? '<span class="muted small">—</span>' : `
+                ${isAdmin ? `<button class="btn btn-ghost btn-xs" data-act="edit" data-id="${esc(u.user_id)}">تعديل الاسم</button>` : `
                   <button class="btn btn-ghost btn-xs" data-act="edit" data-id="${esc(u.user_id)}">تعديل</button>
                   <button class="btn btn-ghost btn-xs" data-act="toggle" data-id="${esc(u.user_id)}" data-active="${u.active ? '1' : '0'}">${u.active ? 'إيقاف' : 'تفعيل'}</button>
                   <button class="btn btn-warn btn-xs" data-act="del" data-id="${esc(u.user_id)}" data-name="${esc(u.username || '')}">حذف</button>`}
@@ -1249,11 +1275,12 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       btn.disabled = true;
       try {
         if (editing) {
-          await global.CLOUD.admin.update(editing.user_id, {
-            fullName: fullName, permissions: perms,
-            password: password ? password : undefined
-          });
-          toast('تم حفظ التعديلات', 'ok');
+          const adminRow = editing.role === 'admin';
+          if (adminRow && !fullName) throw new Error('اكتب الاسم');
+          await global.CLOUD.admin.update(editing.user_id, adminRow
+            ? { fullName: fullName, password: password ? password : undefined }
+            : { fullName: fullName, permissions: perms, password: password ? password : undefined });
+          toast(adminRow ? 'تم حفظ اسم مدير النظام' : 'تم حفظ التعديلات', 'ok');
         } else {
           if (!username) throw new Error('اكتب اسم المستخدم');
           if (usernameTaken(username)) throw new Error('هذا الاسم مستخدم بالفعل');
@@ -1282,6 +1309,11 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       if (!user) return;
       try {
         if (act === 'edit') { setEditing(user); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        if (act === 'more') {
+          if (expandedPerms.has(id)) expandedPerms.delete(id); else expandedPerms.add(id);
+          draw();
+          return;
+        }
         if (act === 'toggle') {
           await global.CLOUD.admin.update(id, { active: !user.active });
           toast(user.active ? 'تم إيقاف الحساب' : 'تم تفعيل الحساب', 'ok');
