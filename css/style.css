@@ -2215,3 +2215,18 @@ body[data-route="issuedocs"] .bottom-nav .nav-fab { display: none; }
   .doc-day-controls { flex: 0 0 auto; }
   .doc-date-field { flex: 0 0 200px; }
 }
+
+/* ===== v174-reportselect — التقارير: قائمة منسدلة واحدة لاختيار التقرير ===== */
+#app #rep-filters.filters > label.fl-report { grid-column: span 2; }
+#app #rep-filters.filters > label.fl-report > select { font-weight: 600; }
+/* ديسكتوب: أعمدة أكتر حتى يقف زر «عرض التقرير» في نفس صف الفلاتر */
+@media (min-width: 561px) {
+  #app #rep-filters.filters { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)) !important; }
+  #app #rep-filters.filters > label.fl-report > select { font-size: 14.5px !important; }
+}
+/* موبايل: القائمة بعرض كامل، والزر ينزل سطر لوحده */
+@media (max-width: 560px) {
+  #app #rep-filters.filters > label.fl-report { grid-column: 1 / -1; }
+  #app #rep-filters.filters > .fl-btn { grid-column: 1 / -1 !important; justify-content: flex-start !important; }
+  #app #rep-filters.filters > .fl-btn .btn { width: 100%; }
+}

@@ -32,11 +32,6 @@
   function renderReports(host) {
     host.innerHTML = `
       <div class="page-head"><h2>${esc(t('reports'))}</h2></div>
-      <div class="report-picker">${REPORTS.map((r) => `
-        <button class="report-card ${r.id === 'warehouse' ? 'active' : ''}" data-report="${r.id}">
-          <span class="report-ic">${r.icon}</span>
-          <span>${lang() ? r.name : r.en}</span></button>`).join('')}
-      </div>
       <div class="card filters" id="rep-filters"></div>
       <div class="stats-grid rep-cards" id="rep-cards"></div>
       <div class="rep-actions">
@@ -54,12 +49,6 @@
       if (current === 'rolls') build();
     }).catch(() => {});
 
-    host.querySelectorAll('.report-card').forEach((b) => b.addEventListener('click', () => {
-      current = b.dataset.report;
-      host.querySelectorAll('.report-card').forEach((x) => x.classList.toggle('active', x === b));
-      buildFilters();
-      build();
-    }));
 
     /* ---------- filters per report ---------- */
     function buildFilters() {
@@ -86,6 +75,15 @@
       const F = host.querySelector('#rep-filters');
       F.innerHTML = '';
       const add = (html) => F.appendChild(el(html));
+      /* اختيار التقرير: قائمة منسدلة واحدة بدل كروت التقارير */
+      add(`<label class="fl fl-report"><span>${lang() ? 'التقرير' : 'Report'}</span><select id="rf-report">${
+        REPORTS.map((r) => `<option value="${r.id}"${r.id === current ? ' selected' : ''}>${esc(lang() ? r.name : r.en)}</option>`).join('')
+      }</select></label>`);
+      F.querySelector('#rf-report').addEventListener('change', (e) => {
+        current = e.target.value;
+        buildFilters();
+        build();
+      });
       if (needs.includes('from')) add(`<label class="fl"><span>${t('from')}</span><input type="date" id="rf-from"></label>`);
       if (needs.includes('to')) add(`<label class="fl"><span>${t('to')}</span><input type="date" id="rf-to"></label>`);
       if (needs.includes('asof')) add(`<label class="fl"><span>${lang() ? 'حتى تاريخ (الرصيد حتى هذا اليوم)' : 'As of date'}</span><input type="date" id="rf-to"></label>`);
@@ -127,7 +125,7 @@
       const btnWrap = el(`<div class="fl fl-btn"><button class="btn btn-primary" id="rf-run">${lang() ? 'عرض التقرير' : 'Generate'}</button></div>`);
       F.appendChild(btnWrap);
       btnWrap.querySelector('#rf-run').addEventListener('click', build);
-      F.querySelectorAll('input, select').forEach((i) => i.addEventListener('change', build));
+      F.querySelectorAll('input, select').forEach((i) => { if (i.id !== 'rf-report') i.addEventListener('change', build); });
     }
 
     const val = (id) => { const n = host.querySelector('#' + id); return n ? n.value : ''; };

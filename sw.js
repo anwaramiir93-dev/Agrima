@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v175-daystepper';
+const CACHE = 'agrima-v176-reportselect';
 
 const PRECACHE = [
   './',
