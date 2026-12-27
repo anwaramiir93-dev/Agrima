@@ -1193,7 +1193,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       const rest = names.length - shown.length;
       const more = open
         ? `<button class="btn btn-ghost btn-xs um-more" data-act="more" data-id="${esc(u.user_id)}">أقل</button>`
-        : (rest > 0 ? `<button class="btn btn-ghost btn-xs um-more" data-act="more" data-id="${esc(u.user_id)}">+${fmtNum(rest)} المزيد</button>` : '');
+        : (rest > 0 ? `<button class="btn btn-ghost btn-xs um-more" data-act="more" data-id="${esc(u.user_id)}">+${rest} المزيد</button>` : '');
       return `<span class="um-screens">${esc(shown.join(' · '))}</span> ${more}`;
     }
 
