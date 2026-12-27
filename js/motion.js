@@ -11,6 +11,18 @@
     try { return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     catch (e) { return false; }
   };
+   motion.js — الحركة الهادئة في الواجهة.
+   المكتبتان محليتان في vendor/ (بدون CDN): anime.js 3.2.2 للحركة،
+   ola 1.2.2 لتوليد الأرقام بين قيمتين. كل حاجة هنا اختيارية: لو أي مكتبة
+   مش موجودة أو المستخدم طالب تقليل الحركة، الأرقام والعناصر تظهر زي ما هي.
+   ========================================================================= */
+(function (global) {
+  'use strict';
+
+  const reduced = () => {
+    try { return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch (e) { return false; }
+  };
   const animeFn = () => (typeof global.anime === 'function' ? global.anime : null);
   const olaFn = () => (typeof global.Ola === 'function' ? global.Ola : null);
   const fmt = (v, d) => (global.UI && global.UI.fmtNum ? global.UI.fmtNum(v, d) : String(v));
@@ -69,10 +81,10 @@
     A({
       targets: targets,
       opacity: [0, 1],
-      translateY: [10, 0],
-      duration: 260,
-      delay: A.stagger(35),
-      easing: 'easeOutQuad',
+      translateY: [8, 0],
+      duration: 220,
+      delay: A.stagger(40),
+      easing: 'cubicBezier(0.23, 1, 0.32, 1)',
       complete: () => { targets.forEach((el) => { el.style.opacity = ''; el.style.transform = ''; }); }
     });
   }
@@ -88,7 +100,7 @@
       scale: [0.96, 1],
       translateY: [-4, 0],
       duration: 160,
-      easing: 'easeOutQuad',
+      easing: 'cubicBezier(0.23, 1, 0.32, 1)',
       complete: () => { el.style.opacity = ''; el.style.transform = ''; }
     });
   }
