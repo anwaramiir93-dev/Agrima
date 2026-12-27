@@ -1001,13 +1001,17 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
     const roleLabel = () => ((global.PERM && global.PERM.roleLabel) ? global.PERM.roleLabel()
       : (state.role === 'admin' ? T('مدير النظام', 'System admin') : T('مستخدم', 'User')));
     const typeLabel = () => (isViewer() ? T('عرض وطباعة فقط', 'View only') : T('تعديل كامل', 'Full edit'));
+    /* escaping محلي: الدالة العامة esc معرّفة بعد الشريط العلوي، ومينفعش نعتمد
+       على ترتيب التحميل هنا. */
+    const escTxt = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fillPop = (name) => {
       if (!pop) return;
-      const av = '<span class="tp-av' + (isViewer() ? ' is-viewer' : '') + '">' + esc(letter(name)) + '</span>';
+      const av = '<span class="tp-av' + (isViewer() ? ' is-viewer' : '') + '">' + escTxt(letter(name)) + '</span>';
       pop.innerHTML = '<div class="tp-head">' + av
-        + '<span class="tp-name">' + esc(T('أهلاً ', 'Welcome ') + name) + '</span></div>'
-        + '<div class="tp-row"><span class="tp-k">' + esc(T('الدور', 'Role')) + '</span><span class="tp-v">' + esc(roleLabel()) + '</span></div>'
-        + '<div class="tp-row"><span class="tp-k">' + esc(T('نوع الحساب', 'Account')) + '</span><span class="tp-v">' + esc(typeLabel()) + '</span></div>';
+        + '<span class="tp-name">' + escTxt(T('أهلاً ', 'Welcome ') + name) + '</span></div>'
+        + '<div class="tp-row"><span class="tp-k">' + escTxt(T('الدور', 'Role')) + '</span><span class="tp-v">' + escTxt(roleLabel()) + '</span></div>'
+        + '<div class="tp-row"><span class="tp-k">' + escTxt(T('نوع الحساب', 'Account')) + '</span><span class="tp-v">' + escTxt(typeLabel()) + '</span></div>';
     };
     function closePop() {
       if (!pop || pop.hidden) return;
@@ -1067,7 +1071,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
           avatarBtn.classList.toggle('is-viewer', isViewer());
         }
       }
-      if (!name) closePop(); else fillPop(name);
+      try { if (!name) closePop(); else fillPop(name); } catch (e) { if (global.console) console.warn('[topbar] popover', e); }
     };
     paint(status());
     global.addEventListener('agrima-cloud-status', (e) => paint(e.detail));

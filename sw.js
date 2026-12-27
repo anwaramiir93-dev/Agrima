@@ -24,7 +24,7 @@ const PRECACHE = [
   './assets/fonts/cairo-latin-ext.woff2',
   './js/calculations.js',
   './js/database.js?v=v64-viewer',
-  './js/agrima-cloud.js?v=v23-avatar',
+  './js/agrima-cloud.js?v=v24-avatar',
   './js/agrima-ui.js?v=v12-ui',
   './js/agrima-legacy-import.js?v=v1',
   './js/permissions.js?v=v61-viewer',
