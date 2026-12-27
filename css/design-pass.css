@@ -1,0 +1,352 @@
+/* =========================================================================
+   design-pass.css — visual + interaction polish only.
+   -------------------------------------------------------------------------
+   Additive layer, screen only. No markup, no data, no calculations, no
+   permissions, no RTL logic and no screen behaviour is touched: this file
+   changes type, space, colour, density, states and motion timing.
+
+   Everything sits inside @media screen, so printed documents keep the exact
+   A4 styling print.css gives them today.
+
+   Loaded last in <head>. Two component stylesheets are injected at runtime
+   (agrima-ui-style = css/ui-system.css, agrima-cloud-style = login + admin),
+   so they land after every <link>. Rules touching a component those two also
+   define carry a `body` prefix: that wins at equal specificity without
+   !important and without forking a second design system.
+
+   Motion follows the rules the app already uses: named properties only
+   (never `all`), transform/opacity for movement, strong ease-out on anything
+   entering, 120–240ms for UI, hover motion gated on a real pointer, and the
+   existing global prefers-reduced-motion switch left in charge.
+   ========================================================================= */
+
+@media screen {
+
+/* ------------------------------------------------------------------ 1. tokens */
+html:root{
+  /* one motion scale, used by every state below */
+  --dp-ease-out: cubic-bezier(.23, 1, .32, 1);
+  --dp-ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --dp-dur-1: 120ms;   /* hover, press, focus */
+  --dp-dur-2: 180ms;   /* surface elevation */
+  --dp-dur-3: 240ms;   /* larger transitions */
+
+  /* neutrals: a touch deeper, so secondary text clears 4.5:1 on white */
+  --text-2: #6B7A76;
+  --text-3: #8B9894;
+  --line: #E7EDEB;
+  --line-strong: #D7E0DD;
+  --thead-bg: #F4F8F7;
+  --thead-text: #566865;
+  --hover-bg: #F1F7F6;
+  --zebra-bg: #FAFCFC;
+
+  /* focus ring: visible on a light card and on the dark sidebar */
+  --ui-focus: 0 0 0 3px rgba(8, 126, 121, .22);
+  --dp-ring: 2px solid rgba(8, 126, 121, .55);
+
+  --dp-gap: 18px;      /* one spacing step between blocks in a view */
+}
+
+/* ------------------------------------------------------------- 2. typography */
+body{ font-size: .9375rem; line-height: 1.62; }
+
+.view h2{ font-size: clamp(1.12rem, 2.2vw, 1.34rem); letter-spacing: -.2px; line-height: 1.35; }
+body .page-head h2{ margin: 0; }
+
+/* numbers line up in columns: one width per digit, everywhere it matters */
+.stat-num, .g-total, .pager, .hero-chip, .topbar-date,
+body .data-table td.num, body .data-table th.num, body .data-table tfoot td{
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* --------------------------------------------------------------- 3. surfaces */
+body .card{
+  border-color: var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 42, 40, .04);
+  padding: 15px;
+}
+body .card-header{ padding-bottom: 9px; margin-bottom: 11px; border-bottom-color: var(--line); }
+body .card-header h3{ font-size: .93rem; font-weight: 700; letter-spacing: -.1px; }
+body .card-head-row h3{ font-size: .93rem; letter-spacing: -.1px; }
+
+/* content rhythm: one step between blocks, not two */
+.view > .page-head{ margin-bottom: var(--dp-gap); }
+.view > .filters, body .view .card.filters{ margin-bottom: var(--dp-gap); }
+body .view > .card{ margin-bottom: var(--dp-gap); }
+.table-wrap + .card{ margin-top: var(--dp-gap); }
+
+/* ---------------------------------------------------------- 4. dashboard hero */
+body .dash-hero{ padding: .85rem 1rem; gap: .5rem .9rem; }
+body .dash-hero h2{ font-size: clamp(1.06rem, 2.2vw, 1.26rem); letter-spacing: -.2px; }
+body .dash-hero .hero-co{ font-size: .83rem; margin-top: .05rem; }
+
+/* stat cards: icon, value, label read as one column in that order, and the
+   numbers sit on one line across the row because they are bottom-anchored */
+body .stats-grid--dash{ gap: .7rem; }
+body .stat-card{
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "num icon" "label icon";
+  align-items: center;
+  column-gap: .65rem;
+  row-gap: .1rem;
+  min-height: 92px;
+  padding: .78rem .85rem;
+  border-radius: 12px;
+  transition: box-shadow var(--dp-dur-2) var(--dp-ease-out),
+              border-color var(--dp-dur-2) var(--dp-ease-out);
+}
+body .stat-icon{
+  grid-area: icon;
+  justify-self: end;
+  align-self: center;
+  width: 32px; height: 32px;
+  border-radius: 9px;
+  margin-bottom: 0;
+}
+body .stat-num{
+  grid-area: num;
+  align-self: end;
+  justify-self: start;
+  direction: ltr;
+  font-size: clamp(1.38rem, 2.6vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.5px;
+}
+body .stat-label{ grid-area: label; align-self: start; font-size: .75rem; font-weight: 600; line-height: 1.45; color: var(--text-2); }
+
+/* the two full-width summary strips: one quiet line each, no dead space */
+body .weight-line{
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: flex-start;
+  gap: .2rem .4rem;
+  padding: .58rem .9rem;
+  font-size: .85rem;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+body .weight-line strong{ color: var(--text); font-weight: 800; }
+body .low-stock-card{ font-size: .85rem; }
+body .low-stock-card .small{ line-height: 1.75; }
+body .chart-card h3{ margin-bottom: .45rem; }
+
+/* ----------------------------------------------------------------- 5. tables */
+body .data-table{ font-size: .845rem; }
+body .data-table thead th{
+  background: var(--thead-bg);
+  color: var(--thead-text);
+  font-size: .735rem;
+  font-weight: 700;
+  letter-spacing: .1px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line-strong);
+}
+body .data-table tbody td{ padding: 9px 12px; border-bottom: 1px solid var(--line); }
+body .data-table tbody tr{
+  transition: background-color var(--dp-dur-1) var(--dp-ease-out);
+}
+body .data-table tbody tr:nth-child(even){ background: var(--zebra-bg); }
+body .data-table tbody tr:hover{ background: var(--hover-bg); }
+body .data-table tfoot td{ background: var(--thead-bg); border-top: 1px solid var(--line-strong); }
+body .table-wrap{ border-color: var(--line); }
+
+/* amounts keep their state colour, one step calmer than a warning label */
+body .data-table td.pos{ color: #2C7452; font-weight: 600; }
+body .data-table td.neg{ color: #A85454; font-weight: 600; }
+
+body .badge{ border-radius: 6px; font-size: .72rem; font-weight: 700; padding: .1rem .45rem; }
+body .empty{ font-size: .84rem; padding: 24px 12px; color: var(--text-3); }
+
+/* -------------------------------------------------------- 6. filters + forms */
+body .card.filters{ padding: 10px 12px; }
+/* inventory: sort/reset join the filter line whenever there is room for them */
+body .card.filters.inv-filters{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+body .card.filters.inv-filters .inv-filters-row{ flex: 1 1 auto; min-width: 0; }
+body .card.filters.inv-filters .inv-aux-row{ flex: 0 0 auto; margin-top: 0; }
+
+body input[type=text], body input[type=number], body input[type=date], body input[type=email],
+body input[type=password], body input[type=search], body select, body textarea{
+  border-color: var(--line-strong);
+  font-size: .855rem;
+  transition: border-color var(--dp-dur-1) var(--dp-ease-out),
+              box-shadow var(--dp-dur-1) var(--dp-ease-out),
+              background-color var(--dp-dur-1) var(--dp-ease-out);
+}
+body input::placeholder, body textarea::placeholder{ color: var(--text-3); }
+body input:focus, body select:focus, body textarea:focus{
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(8, 126, 121, .16);
+}
+body label{ font-size: .79rem; font-weight: 700; color: var(--text-2); }
+
+/* users screen: three fields on one line on a wide screen, so the account
+   table comes into view instead of sitting a full screen lower */
+@media (min-width: 900px){
+  body #um-form-card .form-grid{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem 1rem; }
+}
+body #um-form-card .form-grid > div > label{ display: block; margin-bottom: .28rem; }
+body #um-form-card .form-grid input{ width: 100%; }
+
+body .perm-grid{
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: .1rem .5rem;
+  padding: .45rem .5rem;
+  background: var(--card);
+  border-color: var(--line);
+  border-radius: 10px;
+}
+body .perm-item{
+  justify-content: flex-start;
+  gap: .5rem;
+  padding: .3rem .4rem;
+  border-radius: 7px;
+  font-size: .82rem;
+  transition: background-color var(--dp-dur-1) var(--dp-ease-out);
+}
+body .perm-item input{ width: 15px; height: 15px; accent-color: var(--primary); }
+
+/* the edit / view switch: a real radio mark, not an empty circle on a pill */
+body .perm-switch{ border-color: var(--line-strong); border-radius: 9px; }
+body .perm-switch label{ padding: .42rem .9rem; font-size: .82rem; }
+body .perm-switch label{ display: inline-flex; align-items: center; gap: .45rem; }
+body .perm-switch input[type=radio]{
+  position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0;
+  opacity: 0; pointer-events: none;
+}
+/* the mark itself is drawn by the label, so it is a clean 13px circle */
+body .perm-switch label::before{
+  content: "";
+  flex: 0 0 13px;
+  width: 13px; height: 13px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: .4;
+  transition: opacity var(--dp-dur-1) var(--dp-ease-out),
+              background-color var(--dp-dur-1) var(--dp-ease-out),
+              box-shadow var(--dp-dur-1) var(--dp-ease-out);
+}
+body .perm-switch label:has(input:checked)::before{
+  opacity: 1;
+  background: currentColor;
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+body .perm-switch label:has(input:focus-visible){ outline: var(--dp-ring); outline-offset: 2px; }
+
+/* ------------------------------------------------------- 7. buttons + states */
+body .btn{
+  transition: background-color var(--dp-dur-1) var(--dp-ease-out),
+              border-color var(--dp-dur-1) var(--dp-ease-out),
+              color var(--dp-dur-1) var(--dp-ease-out),
+              box-shadow var(--dp-dur-1) var(--dp-ease-out),
+              transform var(--dp-dur-1) var(--dp-ease-out);
+}
+body .btn:active:not(:disabled){ transform: scale(.98); }
+body .btn:focus-visible{ outline: none; box-shadow: var(--ui-focus); }
+
+body .icon-btn{
+  transition: background-color var(--dp-dur-1) var(--dp-ease-out),
+              border-color var(--dp-dur-1) var(--dp-ease-out),
+              color var(--dp-dur-1) var(--dp-ease-out),
+              transform var(--dp-dur-1) var(--dp-ease-out);
+}
+body .icon-btn:active:not(:disabled){ transform: scale(.97); }
+
+body .seg-control button{
+  transition: background-color var(--dp-dur-1) var(--dp-ease-out),
+              color var(--dp-dur-1) var(--dp-ease-out);
+}
+
+body .link-btn{
+  border-radius: 6px;
+  padding: .18rem .38rem;
+  transition: background-color var(--dp-dur-1) var(--dp-ease-out),
+              color var(--dp-dur-1) var(--dp-ease-out);
+}
+body .link-btn:hover{ background: var(--brand-soft); text-decoration: none; }
+
+/* keyboard focus is visible on every control, not only on buttons */
+body .link-btn:focus-visible,
+body a:focus-visible,
+body .nav-item:focus-visible,
+body .voucher-no:focus-visible,
+body .perm-item:focus-within{
+  outline: var(--dp-ring);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------- 8. navigation */
+body .nav-item{
+  position: relative;
+  transition: background-color var(--dp-dur-1) var(--dp-ease-out),
+              color var(--dp-dur-1) var(--dp-ease-out);
+}
+body .sidebar .nav-item.active::before{
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 9px; bottom: 9px;
+  width: 3px;
+  border-radius: 3px;
+  background: #7FE3DA;
+}
+body .nav-group-title{ color: rgba(255, 255, 255, .5); }
+
+body .topbar-title{ font-size: .95rem; }
+body .topbar-avatar{
+  transition: box-shadow var(--dp-dur-1) var(--dp-ease-out),
+              transform var(--dp-dur-1) var(--dp-ease-out);
+}
+
+/* ------------------------------------------------------ 9. pointer-only hover */
+/* touch fires false hovers on tap: every hover that changes the surface is
+   gated on a real pointer, the rest (colour on press) is not */
+@media (hover: hover) and (pointer: fine){
+  body .stat-card:hover{
+    border-color: var(--brand-line);
+    box-shadow: 0 2px 4px rgba(16, 42, 40, .05), 0 10px 24px rgba(16, 42, 40, .07);
+  }
+  body .perm-item:hover{ background: var(--brand-soft); }
+  body input:hover:not(:disabled):not(:focus),
+  body select:hover:not(:disabled):not(:focus){ border-color: #C6D2CE; }
+  body .card-head-row .link-btn:hover{ color: var(--primary-dark); }
+}
+
+/* ---------------------------------------------------------------- 10. phone */
+@media (max-width: 639.5px){
+  html:root{ --dp-gap: 14px; }
+  body .card{ padding: 12px; border-radius: 10px; }
+
+  /* one data row becomes one compact card: a title line, then label/value */
+  body .data-table tbody tr{ margin: .4rem 0; padding: .32rem .5rem; }
+  body .data-table tbody td{
+    padding: .22rem .1rem;
+    font-size: .815rem;
+    border-bottom-style: solid;
+    border-bottom-color: var(--line);
+  }
+  body .data-table tbody td::before{ font-size: .715rem; font-weight: 600; color: var(--text-3); }
+  body .data-table tbody td:first-child{
+    font-weight: 700;
+    font-size: .875rem;
+    padding-bottom: .3rem;
+  }
+  body .data-table tbody td:last-child{ padding-top: .3rem; }
+
+  body .stat-card{ min-height: 88px; padding: .7rem .75rem; column-gap: .5rem; }
+  body .perm-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body .topbar-title{ overflow: hidden; min-width: 0; }
+  body .topbar-title > span{ min-width: 0; max-width: 100%; }
+  body .topbar-brand-tag{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  /* a screen with no section name shows the brand string cut in half: drop it */
+  body .topbar-title:has(.topbar-section:empty) .topbar-brand-tag{ display: none; }
+  body .stat-num{ font-size: 1.32rem; }
+  body .stat-label{ font-size: .72rem; }
+  body .dash-hero{ padding: .75rem .85rem; }
+  body .weight-line{ padding: .5rem .75rem; font-size: .82rem; }
+}
+
+} /* end @media screen */
