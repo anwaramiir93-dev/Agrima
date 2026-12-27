@@ -16,6 +16,8 @@
   /* ================= Inventory view ================= */
   async function renderInventory(host) {
     let tblf = null; /* فلترة بأسلوب Excel على الجدول المعروض */
+    let shownQty = null, shownWeight = null; /* آخر إجمالي معروض — العدّاد يشتغل على التغيير فقط */
+    let revealed = false;
     const familyOrder = App.productFamilies();
     const reels = await global.DB.getAll('reels');
     const qualityIssues = await global.DB.getAll('qualityissues');
@@ -73,6 +75,12 @@
       ).sort((a, b) => Number(a.rollNo) - Number(b.rollNo) || Number(a.reelNo) - Number(b.reelNo));
     }
 
+    /* إجمالي بيتعدّ لرقمه الجديد؛ نفس الرقم السابق ما بيتعدّش تاني */
+    function countAttr(value, previous, decimals) {
+      if (previous != null && Number(previous) === Number(value)) return '';
+      return ` data-count="${value}" data-decimals="${decimals}"`;
+    }
+
     function draw() {
       const q = host.querySelector('#inv-search').value.trim().toLowerCase();
       const fam = host.querySelector('#inv-family').value;
@@ -118,9 +126,15 @@
             </tr>`).join('') : `<tr><td colspan="9" class="empty">${lang() ? 'لا توجد أصناف برصيد مطابقة للبحث' : 'no items match'}</td></tr>`}</tbody>
           <tfoot><tr>
             <td colspan="6">${t('total')} (${fmtNum(rows.length)} ${lang() ? 'مقاس' : 'sizes'})</td>
-            <td class="num">${fmtNum(totalQty)}</td><td class="num">${fmtNum(totalWeight, 2)}</td><td></td>
+            <td class="num"${countAttr(totalQty, shownQty, 0)}>${fmtNum(totalQty)}</td>
+            <td class="num"${countAttr(totalWeight, shownWeight, 2)}>${fmtNum(totalWeight, 2)}</td><td></td>
           </tr></tfoot>
         </table>`;
+      shownQty = totalQty; shownWeight = totalWeight;
+      if (global.MOTION) {
+        global.MOTION.countAll(host.querySelector('#inv-table'));
+        if (!revealed) { revealed = true; global.MOTION.reveal(host); }
+      }
       host.querySelectorAll('[data-view]').forEach((btn) =>
         btn.addEventListener('click', () => openDetails(btn.dataset.view)));
       /* فلترة وترتيب بأسلوب Excel — تعمل على الجدول المعروض، والبيانات

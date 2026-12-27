@@ -1373,12 +1373,12 @@
     const nDrafts = vouchers.filter((v) => v.status === 'draft').length;
     const I = global.UI.ICON;
     const cards = [
-      { icon: I.balance, num: fmtNum(stockTotal), label: `${t('totalBalance')} (${t('rolls')})`, accent: 'green' },
-      { icon: I.products, num: fmtNum(products.length), label: t('totalProducts'), accent: 'teal' },
-      { icon: I.countAdd, num: fmtNum(nProduction + nReelMovements), label: lang ? 'حركات الإنتاج (منها البكر المسجلة)' : 'Production movements', accent: 'teal' },
-      { icon: I.countOut, num: fmtNum(nDocs + nDrafts), label: `${t('countOut')} (${lang ? 'معتمدة' : 'approved'}${nDrafts ? ` + ${fmtNum(nDrafts)} ${lang ? 'مسودة' : 'drafts'}` : ''})`, accent: 'amber' },
-      { icon: I.add, num: fmtNum(g.add), label: lang ? 'إجمالي الإضافات للإنتاج' : 'Total production additions', accent: 'green' },
-      { icon: I.out, num: fmtNum(g.out), label: lang ? 'إجمالي الصرف للعملاء' : 'Total customer withdrawals', accent: 'amber' },
+      { icon: I.balance, raw: stockTotal, dec: 0, label: `${t('totalBalance')} (${t('rolls')})`, accent: 'green' },
+      { icon: I.products, raw: products.length, dec: 0, label: t('totalProducts'), accent: 'teal' },
+      { icon: I.countAdd, raw: nProduction + nReelMovements, dec: 0, label: lang ? 'حركات الإنتاج (منها البكر المسجلة)' : 'Production movements', accent: 'teal' },
+      { icon: I.countOut, raw: nDocs + nDrafts, dec: 0, label: `${t('countOut')} (${lang ? 'معتمدة' : 'approved'}${nDrafts ? ` + ${fmtNum(nDrafts)} ${lang ? 'مسودة' : 'drafts'}` : ''})`, accent: 'amber' },
+      { icon: I.add, raw: g.add, dec: 0, label: lang ? 'إجمالي الإضافات للإنتاج' : 'Total production additions', accent: 'green' },
+      { icon: I.out, raw: g.out, dec: 0, label: lang ? 'إجمالي الصرف للعملاء' : 'Total customer withdrawals', accent: 'amber' },
     ];
     /* إحصاءات الرولات والبكر (متتبعة فقط) */
     global.DB.getAll('reels').then((reels) => {
@@ -1441,11 +1441,11 @@
       <div class="stats-grid stats-grid--dash">
         ${cards.map((c) => `<div class="stat-card accent-${c.accent}">
           <div class="stat-icon">${c.icon}</div>
-          <div class="stat-num">${c.num}</div>
+          <div class="stat-num" data-count="${c.raw}" data-decimals="${c.dec}">${fmtNum(c.raw, c.dec)}</div>
           <div class="stat-label">${esc(c.label)}</div>
         </div>`).join('')}
       </div>
-      <div class="card weight-line">${lang ? 'إجمالي وزن الرصيد التقديري' : 'Estimated stock weight'}: <strong>${fmtNum(weightTotal, 2)}</strong> ${t('kg')} <span class="muted">(${lang ? 'المقاس × الرصيد ×' : 'size × balance ×'} ${App.state.settings.weightFactor})</span></div>
+      <div class="card weight-line">${lang ? 'إجمالي وزن الرصيد التقديري' : 'Estimated stock weight'}: <strong data-count="${weightTotal}" data-decimals="2">${fmtNum(weightTotal, 2)}</strong> ${t('kg')} <span class="muted">(${lang ? 'المقاس × الرصيد ×' : 'size × balance ×'} ${App.state.settings.weightFactor})</span></div>
       ${low.length ? `<div class="card notice-card low-stock-card">
         <strong>${t('lowStock')}: ${fmtNum(low.length)}</strong>
         <div class="small muted">${low.slice(0, 5).map((r) =>
@@ -1474,6 +1474,9 @@
           </table></div>
         </div>
       </div>`;
+
+    /* حركة هادئة + عدّاد للأرقام (motion.js) — الشكل النهائي نفسه بالحرف */
+    if (global.MOTION) { global.MOTION.reveal(host); global.MOTION.countAll(host); }
 
     function recentRows(list) {
       const sorted = list.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.id || 0) - (a.id || 0))).slice(0, 8);

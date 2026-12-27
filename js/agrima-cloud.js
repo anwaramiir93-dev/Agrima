@@ -1029,6 +1029,7 @@ window.AGRIMA_CLOUD = { url: 'https://olkdexoeldqcjmonptgi.supabase.co', key: 's
       if (left < 8) left = 8;
       pop.style.left = left + 'px';
       pop.style.top = Math.round(r.bottom + 8) + 'px';
+      if (global.MOTION && global.MOTION.pop) global.MOTION.pop(pop);
     }
     const paint = (s) => {
       if (chip) {

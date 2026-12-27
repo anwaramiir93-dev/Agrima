@@ -2305,3 +2305,31 @@ body[data-route="issuedocs"] .bottom-nav .nav-fab { display: none; }
 .topbar-pop .tp-row + .tp-row { padding-top: 4px; }
 .topbar-pop .tp-k { color: var(--text-2); }
 .topbar-pop .tp-v { font-weight: 600; }
+
+/* ===== v124-motion — مسافات أضيق وتسلسل بصري أوضح =====
+   قيم تباعد وخطوط فقط: مفيش أي تغيير في البنية أو الألوان أو الترتيب. */
+.card { padding: .95rem 1rem; margin-bottom: .85rem; }
+.card-head-row h3 { font-size: .93rem; letter-spacing: -.1px; }
+.dash-hero { padding: .9rem 1.05rem; margin-bottom: .85rem; gap: .55rem .9rem; }
+.dash-hero h2 { font-size: clamp(1.05rem, 2.2vw, 1.28rem); letter-spacing: -.2px; }
+.dash-hero .hero-co { font-size: .84rem; margin-top: .1rem; }
+.stats-grid { gap: .65rem; margin-bottom: .8rem; }
+.stat-card { padding: .85rem .9rem .78rem; min-height: 104px; gap: .1rem; }
+.stat-icon { width: 32px; height: 32px; margin-bottom: .22rem; }
+.stat-icon svg { width: 17px; height: 17px; }
+.stat-num { font-size: clamp(1.3rem, 3vw, 1.55rem); line-height: 1.15; letter-spacing: -.4px; }
+.stat-label { font-size: .75rem; line-height: 1.35; }
+.weight-line { font-size: .9rem; padding: .62rem 1rem; }
+.dash-grid { gap: .85rem; margin-bottom: .85rem; }
+.grid-2 { gap: .85rem; }
+@media (max-width: 640px) {
+  .card { padding: .85rem; margin-bottom: .7rem; }
+  .dash-hero { padding: .8rem .9rem; }
+  .stats-grid { gap: .55rem; margin-bottom: .7rem; }
+  .stat-card { padding: .75rem .8rem .7rem; min-height: 96px; }
+  .stat-num { font-size: 1.2rem; }
+  .stat-label { font-size: .71rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
