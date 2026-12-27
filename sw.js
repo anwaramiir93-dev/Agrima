@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v176-reportselect';
+const CACHE = 'agrima-v177-daterange';
 
 const PRECACHE = [
   './',

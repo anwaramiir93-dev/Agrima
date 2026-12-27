@@ -62,9 +62,9 @@
       }
       const customers = [...seen.keys()].sort((a, b) => a.localeCompare(b, 'ar'));
       const needs = {
-        warehouse: ['product', 'gsm', 'size', 'asof'],
+        warehouse: ['from', 'to', 'product', 'gsm', 'size'],
         balance: ['product', 'gsm', 'size'],
-        rolls: ['product', 'gsm', 'rollstatus'],
+        rolls: ['from', 'to', 'product', 'gsm', 'rollstatus'],
         additions: ['from', 'to', 'product', 'gsm', 'size', 'customer'],
         withdrawals: ['from', 'to', 'product', 'gsm', 'size', 'customer'],
         issuedocs: ['from', 'to', 'cls'],
@@ -177,12 +177,44 @@
         });
         const availNet = global.CALC.round6(rows.reduce((sum, r) => sum + r.net, 0));
         const availWeight = global.CALC.round6(rows.reduce((sum, r) => sum + r.estWeight, 0));
+        /* حركة الفترة (من/إلى): رصيد أول الفترة + الإضافات − الصرف = رصيد آخر الفترة.
+           الحساب على نفس مفاتيح صفوف الجدول حتى تتطابق الأرقام بالظبط. */
+        const keyOf = (q, g, z) => String(q) + '|' + String(g) + '|' + String(z);
+        const openMap = new Map();
+        const periodMap = new Map();
+        for (const tx of App.state.transactions) {
+          const d = String(tx.date || '');
+          const kk = keyOf(tx.quality, tx.gsm, tx.size);
+          const aq = Number(tx.addQty) || 0;
+          const oq = Number(tx.outQty) || 0;
+          if (from && d < from) { openMap.set(kk, (openMap.get(kk) || 0) + aq - oq); continue; }
+          if (to && d > to) continue;
+          const p = periodMap.get(kk) || { add: 0, out: 0 };
+          p.add += aq; p.out += oq; periodMap.set(kk, p);
+        }
+        let openingNet = 0, periodAdd = 0, periodOut = 0;
+        for (const r of rows) {
+          const kk = keyOf(r.quality, r.gsm, r.size);
+          openingNet += openMap.get(kk) || 0;
+          const p = periodMap.get(kk);
+          if (p) { periodAdd += p.add; periodOut += p.out; }
+        }
+        openingNet = global.CALC.round6(openingNet);
+        periodAdd = global.CALC.round6(periodAdd);
+        periodOut = global.CALC.round6(periodOut);
         const I = global.UI.ICON;
         model = {
           title,
-          subtitle: [fmtSubtitle(), to
-            ? (lang() ? 'الرصيد محسوب من الحركات الأصلية حتى تاريخ: ' : 'Balance as of: ') + fmtDate(to)
+          subtitle: [fmtSubtitle(), (from || to)
+            ? (lang() ? 'الفترة: ' : 'Period: ') + (from ? fmtDate(from) : '—') + '  —  ' + (to ? fmtDate(to) : '—')
+              + (lang() ? '   |   الرصيد آخر الفترة' : '   |   Closing balance')
             : (lang() ? 'الرصيد الحالي من جميع الحركات الأصلية' : 'Current balance from all original transactions')],
+          openingClosing: (from || to) ? [
+            `${lang() ? 'رصيد أول الفترة' : 'Opening balance'}: ${fmtNum(openingNet)}`,
+            `${lang() ? 'إضافات الفترة' : 'Additions in period'}: ${fmtNum(periodAdd)}`,
+            `${lang() ? 'صرف الفترة' : 'Withdrawals in period'}: ${fmtNum(periodOut)}`,
+            `${lang() ? 'رصيد آخر الفترة' : 'Closing balance'}: ${fmtNum(availNet)}`,
+          ] : undefined,
           cards: [
             { icon: I.balance, num: fmtNum(availNet), label: lang() ? 'إجمالي البكر الموجودة بالمخزن' : 'Bales in stock', accent: 'green' },
             { icon: I.products, num: fmtNum(availWeight, 2), label: lang() ? 'إجمالي الوزن التقريبي (كجم)' : 'Estimated total weight (kg)', accent: 'teal' },
@@ -245,7 +277,10 @@
           if (!reelsByRoll.has(r.rollNo)) reelsByRoll.set(r.rollNo, []);
           reelsByRoll.get(r.rollNo).push(r);
         }
-        let rollList = rollsData.slice().sort((a, b) => b.rollNo - a.rollNo);
+        let rollList = rollsData.slice().filter((r) => {
+          const d = String(r.date || '');
+          return (!from || d >= from) && (!to || d <= to);
+        }).sort((a, b) => b.rollNo - a.rollNo);
         if (fam) {
           rollList = rollList.filter((r) => {
             const rs = reelsByRoll.get(r.rollNo) || [];
@@ -282,7 +317,9 @@
         }
         model = {
           title,
-          subtitle: [fmtSubtitle()],
+          subtitle: [fmtSubtitle(), (from || to)
+            ? (lang() ? 'الفترة: ' : 'Period: ') + (from ? fmtDate(from) : '—') + '  —  ' + (to ? fmtDate(to) : '—')
+            : (lang() ? 'كل الرولات' : 'All rolls')],
           summary: [
             `${lang() ? 'عدد البكر' : 'Rolls'}: ${fmtNum(rollList.length)}`,
             `${lang() ? 'عدد البكر' : 'Reels'}: ${fmtNum(totReels)}`,

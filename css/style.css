@@ -2221,7 +2221,16 @@ body[data-route="issuedocs"] .bottom-nav .nav-fab { display: none; }
 #app #rep-filters.filters > label.fl-report > select { font-weight: 600; }
 /* ديسكتوب: أعمدة أكتر حتى يقف زر «عرض التقرير» في نفس صف الفلاتر */
 @media (min-width: 561px) {
-  #app #rep-filters.filters { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)) !important; }
+  /* صف واحد مرن: الفلاتر بتضيق شوية بدل ما زر «عرض التقرير» ينزل سطر */
+  #app #rep-filters.filters {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-end !important;
+    gap: 10px !important;
+  }
+  #app #rep-filters.filters > label.fl { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; }
+  #app #rep-filters.filters > label.fl-report { flex: 1.9 1 0 !important; }
+  #app #rep-filters.filters > .fl-btn { flex: 0 0 auto !important; }
   #app #rep-filters.filters > label.fl-report > select { font-size: 14.5px !important; }
 }
 /* موبايل: القائمة بعرض كامل، والزر ينزل سطر لوحده */
