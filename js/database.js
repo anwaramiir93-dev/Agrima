@@ -288,6 +288,44 @@
     try { global.dispatchEvent(new CustomEvent('agrima-db-write')); } catch (e) { /* no window (tests) */ }
   }
 
+  /* ---------- read-only accounts (the "viewer" marker) ----------
+     A viewer reads every screen its permissions allow and writes nothing.
+     The rule lives in permissions.js (PERM.isViewer) and mirrors
+     sql/04_write_guard.sql, which is not installed on the live project yet.
+     This is the backstop for every write path — add, edit, delete, import,
+     restore, reset — including any screen handler that forgets to ask.
+     Settings keys that are device bookkeeping (sync cursors, caches, the
+     language) are not business data and stay writable, or a viewer's app
+     could not sync or keep its own preferences. */
+  const SYSTEM_SETTING_PREFIX = 'syncCursor:';
+  const SYSTEM_SETTING_KEYS = new Set([
+    'syncPagerVersion', 'syncErrorLog', 'productFamilies', 'productAliases',
+    'weightUnitMigrated', 'customersSeeded', 'lang', 'locale', 'theme',
+    'inv_sidebar_collapsed', 'amirix_customer_monthly_needs_v1'
+  ]);
+  let systemWrites = 0;
+  function readOnlyBlocked() {
+    if (systemWrites > 0) return false;
+    try { return !!(global.PERM && typeof global.PERM.isViewer === 'function' && global.PERM.isViewer()); }
+    catch (e) { return false; }
+  }
+  /* null = the write may go ahead; an Error = refuse it */
+  function denyWrite(store, value) {
+    if (!readOnlyBlocked()) return null;
+    if (store === 'settings' && value && typeof value === 'object') {
+      const k = String(value.key == null ? '' : value.key);
+      if (k.indexOf(SYSTEM_SETTING_PREFIX) === 0 || SYSTEM_SETTING_KEYS.has(k)) return null;
+    }
+    let msg = 'حسابك للعرض فقط — ماعندكش صلاحية تسجيل أو تعديل أو حذف أو استيراد أو استعادة.';
+    try {
+      if (global.PERM && typeof global.PERM.readOnlyText === 'function') msg = global.PERM.readOnlyText();
+      if (global.PERM && typeof global.PERM.notifyReadOnly === 'function') global.PERM.notifyReadOnly();
+    } catch (e) { /* keep the default message */ }
+    const err = new Error(msg);
+    err.code = 'READ_ONLY';
+    return err;
+  }
+
   /* queue one outbox row inside an ALREADY OPEN transaction that includes
      the 'outbox' store, so the change and its queue entry land together. */
   function queueOutbox(t, store, op, sid, payload) {
@@ -303,6 +341,8 @@
 
   /* single-record write that also queues the change for the cloud */
   function writeOne(store, value, method) {
+    const denied = denyWrite(store, value);
+    if (denied) return Promise.reject(denied);
     if (!SYNCABLE_STORES.has(store) || !value || typeof value !== 'object') {
       return tx(store, 'readwrite', (st) => st[method](value));
     }
@@ -351,12 +391,16 @@
     put: (store, val) => writeOne(store, stampSyncRecord(store, val, false), 'put'),
     add: (store, val) => writeOne(store, stampSyncRecord(store, val, false), 'add'),
     del(store, key) {
+      const denied = denyWrite(store, null);
+      if (denied) return Promise.reject(denied);
       if (SYNCABLE_STORES.has(store)) {
         return DB.atomic([store], (t) => { t.objectStore(store).delete(key); return true; });
       }
       return tx(store, 'readwrite', (st) => st.delete(key));
     },
     bulkDel(store, keys) {
+      const denied = denyWrite(store, null);
+      if (denied) return Promise.reject(denied);
       if (!keys || !keys.length) return Promise.resolve(0);
       return open().then((db) => new Promise((resolve, reject) => {
         const t = db.transaction(store, 'readwrite');
@@ -368,6 +412,8 @@
       }));
     },
     clear(store) {
+      const denied = denyWrite(store, null);
+      if (denied) return Promise.reject(denied);
       if (SYNCABLE_STORES.has(store)) {
         return DB.atomic([store], (t) => {
           const st = t.objectStore(store);
@@ -391,6 +437,8 @@
     /* Atomic bulk import: runs inside ONE IndexedDB transaction so a failure
        rolls everything back (no partial imports). */
     bulkPut(store, items) {
+      const denied = denyWrite(store, null);
+      if (denied) return Promise.reject(denied);
       const syncable = SYNCABLE_STORES.has(store);
       const scope = syncable ? [store, 'outbox'] : store;
       return open().then((db) => new Promise((resolve, reject) => {
@@ -413,6 +461,8 @@
        abort/error rejects with the queued failure, so document saving +
        numbering counters can never be half-applied. */
     atomic(storeNames, workFn) {
+      const denied = denyWrite(Array.isArray(storeNames) ? storeNames[0] : storeNames, null);
+      if (denied) return Promise.reject(denied);
       return open().then((db) => new Promise((resolve, reject) => {
         let t;
         const requested = Array.isArray(storeNames) ? storeNames.slice() : [storeNames];
@@ -476,6 +526,12 @@
     },
 
     /* ---------- cloud sync plumbing (used by cloud.js) ---------- */
+    /* internal system writes (repairs/migrations) that must run even for a
+       read-only account: wrapped work bypasses the viewer guard */
+    systemWrite(fn) {
+      systemWrites++;
+      try { return Promise.resolve(fn()); } finally { systemWrites--; }
+    },
     outboxList(limit) {
       return open().then((db) => new Promise((resolve, reject) => {
         const t = db.transaction('outbox', 'readonly');

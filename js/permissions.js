@@ -66,6 +66,43 @@
        whose actions you cannot reach. */
     can: () => !!state.signedIn,
 
+    /* -------------------------------------------------------------------
+       READ-ONLY ACCOUNT («viewer»)
+       The account's permission list carries the marker "viewer" (the Users
+       screen saves it when the account is set to view mode). A viewer may
+       open every screen its permissions allow and may not write anything:
+       no add, edit, delete, import, restore or reset.
+
+       The same rule exists in the database (sql/04_write_guard.sql). That
+       file is NOT installed on the live project yet, so the client is where
+       it is enforced today; this mirrors it exactly rather than inventing a
+       second rule. An admin is never blocked, so he cannot lock himself out.
+       ------------------------------------------------------------------- */
+    isViewer: () => !!state.signedIn && state.role !== 'admin'
+      && Array.isArray(state.permissions) && state.permissions.indexOf('viewer') !== -1,
+    canWrite: () => !!state.signedIn && !PERM.isViewer(),
+    readOnlyText: () => ((global.UI && global.UI.getLang && global.UI.getLang() === 'en')
+      ? 'This account is view only — it cannot add, edit, delete, import or restore. Ask the system admin to remove view-only from your account if you need to record.'
+      : 'حسابك للعرض فقط — ماعندكش صلاحية تسجيل أو تعديل أو حذف أو استيراد أو استعادة. لو محتاج تسجّل، كلّم مدير النظام يشيل «عرض فقط» من حسابك.'),
+    /* one message per few seconds: a blocked write can be reported from the
+       screen and from the database layer in the same click */
+    notifyReadOnly: () => {
+      const now = Date.now();
+      if (PERM._readOnlyAt && now - PERM._readOnlyAt < 4000) return;
+      PERM._readOnlyAt = now;
+      const msg = PERM.readOnlyText();
+      try {
+        if (global.UI && typeof global.UI.toast === 'function') global.UI.toast(msg, 'warn');
+        else console.warn('[permissions]', msg);
+      } catch (e) { console.warn('[permissions]', msg); }
+    },
+    /* call at the top of a write handler: true = go ahead */
+    requireWrite: () => {
+      if (PERM.canWrite()) return true;
+      PERM.notifyReadOnly();
+      return false;
+    },
+
     routeAllowed: (route) => {
       if (!state.signedIn) return false;
       if (state.role === 'admin') return true;

@@ -235,6 +235,28 @@
         });
       }
     }
+    /* الكمية المحوّلة تُحسب مرة واحدة فقط.
+       التحويل نفسه لا ينشئ حجزًا للعميل المستلم (toReservationId دائمًا null)،
+       فإن سجّل المكتب للعميل المستلم حجزًا على نفس اليوم بنفس البند فالكمية
+       موجودة مرتين في الكشف: في حجز المصدر بكاملها وفي حجز المستلم. نجمع هذه
+       الكمية على صف المستلم في dupMoved، وتخصمها الإجماليات أدناه — الصفوف
+       نفسها لا تتغير، فلا يتغير ما يُطبع لكل عميل. */
+    const combo = (q, g, sz) => [String(App.productFamily(q || '')), Number(g) || 0, Number(sz) || 0].join('|');
+    const byKey = new Map();
+    for (const x of rows) {
+      const k = String(x.date || '') + '|' + x.customerKey + '|' + combo(x.quality, x.gsm, x.size);
+      if (!byKey.has(k)) byKey.set(k, x);
+    }
+    for (const tr of S.transfers) {
+      if (tr.status !== 'active') continue;
+      const moved = CALC.round6(Number(tr.qty) || 0);
+      if (moved <= 0) continue;
+      const toKey = App.canonicalCustomer(tr.toCustomer || '');
+      if (!toKey) continue;
+      const hit = byKey.get(String(tr.date || '') + '|' + toKey + '|' + combo(tr.quality, tr.gsm, tr.size));
+      if (!hit) continue;
+      hit.dupMoved = CALC.round6((Number(hit.dupMoved) || 0) + moved);
+    }
     rows.sort((a, b) =>
       a.customerKey.localeCompare(b.customerKey, 'ar') ||
       String(a.createdAt || '').localeCompare(String(b.createdAt || '')) ||
@@ -242,12 +264,14 @@
     return rows;
   }
 
-  /* الإجماليات تُحسب من نفس صفوف الكشف المعروضة فقط — لا مصدر ثانٍ */
+  /* الإجماليات تُحسب من نفس صفوف الكشف المعروضة فقط — لا مصدر ثانٍ.
+     qty = مجموع الكميات ناقص ما حُسب مرتين (dupMoved)، وmoved = المخصوم. */
   function reservationReportTotals(rows) {
     return (rows || []).reduce((acc, x) => ({
-      qty: CALC.round6(acc.qty + (Number(x.qty) || 0)),
+      qty: CALC.round6(acc.qty + (Number(x.qty) || 0) - (Number(x.dupMoved) || 0)),
       count: acc.count + 1,
-    }), { qty: 0, count: 0 });
+      moved: CALC.round6(acc.moved + (Number(x.dupMoved) || 0)),
+    }), { qty: 0, count: 0, moved: 0 });
   }
 
   /* باني الجدول الموحّد — نفس العنصر للشاشة والطباعة. عمود الإجراءات يظهر
@@ -279,7 +303,7 @@
         ${withActions ? `<th class="resv-actions-col">${L.actions}</th>` : ''}
       </tr></thead>
       <tbody>${(rows || []).length ? rows.map((x) => `
-        <tr>
+        <tr data-dup="${Number(x.dupMoved) || 0}">
           <td data-label="${L.customer}" class="resv-cust"><button class="voucher-no" data-open="${esc(x.reservationId)}" title="${L.details}">${esc(x.customer)}</button></td>
           <td data-label="${L.type}">${esc(x.quality)}</td>
           <td class="num" data-label="${L.gsm}">${fmtNum(x.gsm)}</td>
@@ -294,7 +318,7 @@
           </td>` : ''}
         </tr>`).join('') : `<tr><td colspan="${cols}" class="empty">${L.empty}</td></tr>`}</tbody>
       <tfoot><tr>
-        <td colspan="4">${L.total} (${fmtNum(totals.count)} ${L.items})</td>
+        <td colspan="4">${L.total} (${fmtNum(totals.count)} ${L.items})${totals.moved > 0 ? `<span class="muted small resv-dup-note"> — ${ar() ? 'منها' : 'incl.'} ${fmtNum(totals.moved)} ${ar() ? 'محوّلة لعميل آخر، محسوبة في حجزه' : 'transferred, counted in the receiver booking'}</span>` : ''}</td>
         <td class="num">${fmtNum(totals.qty)}</td>
         ${withActions ? '<td></td>' : ''}
       </tr></tfoot>
@@ -524,24 +548,26 @@
         table: host2.querySelector('#rv-unified-table'),
         skipCols: [5],
         onTotals(visibleTrs) {
-          let qty = 0, count = 0;
+          let qty = 0, count = 0, dup = 0;
           for (const tr of visibleTrs) {
             const td = tr.cells[4];
             if (!td) continue;
             const n = global.TBLF.cellNumber(td.textContent);
             if (Number.isFinite(n)) qty += n;
+            dup += Number(tr.dataset.dup) || 0;
             count++;
           }
           const tfoot = host2.querySelector('#rv-unified-table tfoot');
           if (tfoot) {
             const tds = tfoot.rows[0].cells;
-            tds[0].textContent = (ar() ? 'الإجمالي' : 'Total') + ` (${fmtNum(count)} ${ar() ? 'بند' : 'items'})`;
-            tds[1].textContent = fmtNum(global.CALC.round6(qty));
+            tds[0].textContent = (ar() ? 'الإجمالي' : 'Total') + ` (${fmtNum(count)} ${ar() ? 'بند' : 'items'})`
+              + (dup > 0 ? ` — ${ar() ? 'منها' : 'incl.'} ${fmtNum(global.CALC.round6(dup))} ${ar() ? 'محوّلة لعميل آخر، محسوبة في حجزه' : 'transferred, counted in the receiver booking'}` : '');
+            tds[1].textContent = fmtNum(global.CALC.round6(qty - dup));
           }
         },
       });
       host2.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { App.pendingReservationId = b.dataset.open; App.navigate('reservation-details'); }));
-      host2.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => { App.pendingReservationEdit = b.dataset.edit; App.navigate('reservation-form'); }));
+      host2.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => { if (!global.PERM.requireWrite()) return; App.pendingReservationEdit = b.dataset.edit; App.navigate('reservation-form'); }));
       host2.querySelectorAll('[data-trf]').forEach((b) => b.addEventListener('click', () => openTransferModal(b.dataset.trf, b.dataset.trfItem || null, () => refreshRows())));
       host2.querySelectorAll('[data-cnl]').forEach((b) => b.addEventListener('click', () => openCancelModal(b.dataset.cnl, b.dataset.cnlItem || null, () => refreshRows())));
       host2.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => deleteReservation(b.dataset.del, () => refreshRows())));
@@ -569,6 +595,7 @@
     });
 
     host.querySelector('#rv-new').addEventListener('click', () => {
+      if (!global.PERM.requireWrite()) return;
       App.pendingReservationEdit = null;
       App.pendingReservationFormDate = selDate(); /* الحجز يُسجل على اليوم المعروض */
       App.navigate('reservation-form');
@@ -583,6 +610,7 @@
       else toast(ar() ? 'وحدة الطباعة لم تُحمّل بعد' : 'Print module not loaded yet', 'warn');
     });
     host.querySelector('#rv-save-production-ton').addEventListener('click', () => {
+      if (!global.PERM.requireWrite()) return;
       const input = host.querySelector('#rv-production-ton');
       const raw = input.value.trim();
       if (raw === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0) {
@@ -613,6 +641,7 @@
      الحجز الذي له سجلات يُلغى بدلًا من حذفه حفاظًا على السجل التاريخي.
      الحذف لا يلمس المخزون ولا الإنتاج إطلاقًا (المتابعات تتبع فقط). */
   function deleteReservation(reservationId, onDone) {
+    if (!global.PERM.requireWrite()) return;
     const res = Store.find('reservations', reservationId);
     if (!res) return;
     const hasRecords = Store.getAll('transfers').some((x) => x.fromReservationId === reservationId)
@@ -710,6 +739,7 @@
 
     node.querySelector('#trf-cancel').addEventListener('click', closeModal);
     node.querySelector('#trf-save').addEventListener('click', () => {
+      if (!global.PERM.requireWrite()) return;
       const err = node.querySelector('#trf-error');
       err.textContent = '';
       const st = currentSt();
@@ -799,6 +829,7 @@
 
     node.querySelector('#cnl-cancel').addEventListener('click', closeModal);
     node.querySelector('#cnl-save').addEventListener('click', () => {
+      if (!global.PERM.requireWrite()) return;
       const err = node.querySelector('#cnl-error');
       err.textContent = '';
       const date = node.querySelector('#cnl-date').value;
@@ -990,6 +1021,7 @@
 
     host.querySelector('#rf-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
+      if (!global.PERM.requireWrite()) return;
       const err = host.querySelector('#rf-error');
       err.textContent = '';
       const customer = host.querySelector('#rf-customer').value.trim();
@@ -1264,6 +1296,7 @@
         if (!state || state.cancelled >= state.required) continue;
         rows.push({
           reservationId: reservation.id,
+          itemId: item.id,
           reservationDate: reservation.date || String(reservation.createdAt || '').slice(0, 10),
           customer: String(reservation.customer || '').trim(),
           quality: item.quality,
@@ -1276,6 +1309,17 @@
           cancelled: Number(state.cancelled) || 0,
         });
       }
+    }
+    /* نفس قاعدة الكشف: الكمية المحوّلة التي لها حجز عند العميل المستلم
+       محسوبة في حجزه، فلا تُحسب مرة ثانية في حجز المصدر. */
+    const combo = (q, g, sz) => [String(App.productFamily(q || '')), Number(g) || 0, Number(sz) || 0].join('|');
+    const booked = new Set(rows.map((r) => App.canonicalCustomer(r.customer) + '|' + combo(r.quality, r.gsm, r.size)));
+    for (const tr of data.transfers) {
+      if (tr.status !== 'active') continue;
+      const toKey = App.canonicalCustomer(tr.toCustomer || '');
+      if (!toKey || !booked.has(toKey + '|' + combo(tr.quality, tr.gsm, tr.size))) continue;
+      const src = rows.find((r) => r.reservationId === tr.fromReservationId && r.itemId === tr.itemId);
+      if (src) src.qty = Math.max(0, CALC.round6((Number(src.qty) || 0) - (Number(tr.qty) || 0)));
     }
     return rows;
   };

@@ -41,20 +41,23 @@
     host.innerHTML = `
       <div class="page-head"><h2>${esc(t('inventory'))}</h2>
         <div class="head-actions"><button class="btn btn-ghost" id="inv-export">${t('exportExcel')}</button></div></div>
-      <div class="card filters">
-        <input type="text" id="inv-search" placeholder="${lang() ? 'بحث باسم الصنف…' : 'Search product…'}">
-        <select id="inv-family"><option value=""> ${lang() ? 'الصنف: الكل' : 'Product: all'}</option>
-          ${families.map((f) => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select>
-        <select id="inv-gsm"><option value=""> ${t('gsm')}: ${t('all')}</option></select>
-        <select id="inv-size"><option value=""> ${t('size')}: ${t('all')}</option></select>
-        <label class="chk"><input type="checkbox" id="inv-available-only"> ${lang() ? 'البكر المتاحة في المخزن فقط' : 'Available reels in stock only'}</label>
-        <select id="inv-sort">
-          <option value="name">${lang() ? 'ترتيب: الصنف' : 'Sort: name'}</option>
-          <option value="bal-desc">${lang() ? 'الرصيد (تنازلي)' : 'balance (high→low)'}</option>
-          <option value="bal-asc">${lang() ? 'الرصيد (تصاعدي)' : 'balance (low→high)'}</option>
-          <option value="weight-desc">${lang() ? 'الوزن التقريبي (تنازلي)' : 'estimated weight (high→low)'}</option>
-        </select>
-        <button class="btn btn-ghost" id="inv-clear">${t('reset')}</button>
+      <div class="card filters inv-filters">
+        <div class="inv-filters-row">
+          <input type="text" id="inv-search" placeholder="${lang() ? 'بحث باسم الصنف…' : 'Search product…'}">
+          <select id="inv-family"><option value="">${lang() ? 'الصنف' : 'Product'}</option>
+            ${families.map((f) => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select>
+          <select id="inv-gsm"><option value="">${t('gsm')}</option></select>
+          <select id="inv-size"><option value="">${t('size')}</option></select>
+        </div>
+        <div class="inv-aux-row">
+          <select id="inv-sort">
+            <option value="name">${lang() ? 'ترتيب: الصنف' : 'Sort: name'}</option>
+            <option value="bal-desc">${lang() ? 'الرصيد (تنازلي)' : 'balance (high→low)'}</option>
+            <option value="bal-asc">${lang() ? 'الرصيد (تصاعدي)' : 'balance (low→high)'}</option>
+            <option value="weight-desc">${lang() ? 'الوزن التقريبي (تنازلي)' : 'estimated weight (high→low)'}</option>
+          </select>
+          <button class="btn btn-ghost" id="inv-clear">${t('reset')}</button>
+        </div>
       </div>
       <div class="card table-wrap" id="inv-table"></div>`;
 
@@ -76,7 +79,7 @@
       const gsm = host.querySelector('#inv-gsm').value;
       const size = host.querySelector('#inv-size').value;
       const sort = host.querySelector('#inv-sort').value;
-      const availableOnly = host.querySelector('#inv-available-only').checked;
+      /* «البكر المتاحة في المخزن فقط» أُزيلت بطلب المستخدم — لا بديل لها */
       let rows = rowsBase.map((r) => Object.assign({}, r, {
         estWeight: global.CALC.productWeight(r.size, r.net, App.state.settings.weightFactor),
         availableReels: matchingReels(r),
@@ -86,7 +89,7 @@
       if (fam) rows = rows.filter((r) => r.family === fam);
       if (gsm) rows = rows.filter((r) => String(r.gsm) === gsm);
       if (size) rows = rows.filter((r) => String(r.size) === size);
-      if (availableOnly) rows = rows.filter((r) => r.availableReels.length > 0);
+
       if (sort === 'bal-desc') rows.sort((a, b) => b.net - a.net);
       else if (sort === 'bal-asc') rows.sort((a, b) => a.net - b.net);
       else if (sort === 'weight-desc') rows.sort((a, b) => b.estWeight - a.estWeight);
@@ -173,12 +176,28 @@
       openModal(node, { title: lang() ? 'تفاصيل المقاس وأكواد البكر' : 'Size details & reel codes', wide: true });
     }
 
+    /* نفس قاعدة شاشة أذون الصرف: الترتيب ومسح الفلاتر في سطر الفلاتر على
+       الشاشات الواسعة، وفي سطر ثانٍ على الموبايل */
+    const invSort = host.querySelector('#inv-sort');
+    const invClear = host.querySelector('#inv-clear');
+    const invRow = host.querySelector('.inv-filters-row');
+    const invAux = host.querySelector('.inv-aux-row');
+    const wideInv = () => !global.matchMedia || global.matchMedia('(min-width: 561px)').matches;
+    const placeInvAux = () => {
+      const target = wideInv() ? invRow : invAux;
+      [invSort, invClear].forEach((el) => { if (el && el.parentElement !== target) target.appendChild(el); });
+    };
+    placeInvAux();
+    try {
+      const mq2 = global.matchMedia && global.matchMedia('(min-width: 561px)');
+      if (mq2) { if (mq2.addEventListener) mq2.addEventListener('change', placeInvAux); else if (mq2.addListener) mq2.addListener(placeInvAux); }
+    } catch (e3) { /* ignore */ }
     host.querySelector('#inv-search').addEventListener('input', draw);
-    ['#inv-family','#inv-gsm','#inv-size','#inv-sort','#inv-available-only'].forEach((selector) =>
+    ['#inv-family','#inv-gsm','#inv-size','#inv-sort'].forEach((selector) =>
       host.querySelector(selector).addEventListener('change', draw));
     host.querySelector('#inv-clear').addEventListener('click', () => {
       ['#inv-search','#inv-family','#inv-gsm','#inv-size'].forEach((selector) => { host.querySelector(selector).value = ''; });
-      host.querySelector('#inv-available-only').checked = false;
+
       host.querySelector('#inv-sort').value = 'name';
       draw();
     });
@@ -286,6 +305,7 @@
       openModal(node, { title: isNew ? (lang() ? 'مقاس جديد' : 'New size') : (lang() ? 'تعديل صنف' : 'Edit product') });
       node.querySelector('#p-cancel').addEventListener('click', closeModal);
       node.querySelector('#p-save').addEventListener('click', async () => {
+      if (!global.PERM.requireWrite()) return;
         const q = node.querySelector('#p-q').value.trim();
         const g = node.querySelector('#p-g').value;
         const s = node.querySelector('#p-s').value;
@@ -337,6 +357,7 @@
       openModal(node, { title: current ? (lang() ? 'تعديل نوع الورق' : 'Rename paper type') : (lang() ? 'إضافة نوع ورق' : 'Add paper type') });
       node.querySelector('#pf-cancel').addEventListener('click', closeModal);
       node.querySelector('#pf-save').addEventListener('click', async () => {
+      if (!global.PERM.requireWrite()) return;
         const name = node.querySelector('#pf-name').value.trim(), err = node.querySelector('#pf-error');
         if (!name) { err.textContent = lang() ? 'اسم النوع مطلوب' : 'Name is required'; return; }
         if (rows.some((x, i) => i !== index && String(x.name).toLowerCase() === name.toLowerCase())) {
@@ -356,10 +377,10 @@
         toast(lang() ? 'تم حفظ نوع الورق' : 'Paper type saved', 'ok');
       });
     }
-    host.querySelector('#pf-add').addEventListener('click', () => editFamily(null));
+    host.querySelector('#pf-add').addEventListener('click', () => { if (global.PERM.requireWrite()) editFamily(null); });
     drawFamilyList();
 
-    host.querySelector('#pr-add').addEventListener('click', () => editProduct(null));
+    host.querySelector('#pr-add').addEventListener('click', () => { if (global.PERM.requireWrite()) editProduct(null); });
     host.querySelector('#pr-all').addEventListener('change', draw);
     draw();
   }

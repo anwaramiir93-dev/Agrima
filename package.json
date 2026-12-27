@@ -4,7 +4,7 @@
   "private": true,
   "description": "Agrima automated local-only test suite (Node + fake-indexeddb). The application itself is a static PWA with zero build step and zero runtime dependencies.",
   "scripts": {
-    "test": "node tests/test-agrima.js && node tests/test-reservations-report.js"
+    "test": "node tests/test-agrima.js && node tests/test-reservations-report.js && node tests/test-viewer-and-rolltotal.js"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.0.0"

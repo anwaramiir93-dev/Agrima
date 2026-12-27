@@ -185,6 +185,11 @@
       g.rows.sort((a, b) => (Number(a.size) || 0) - (Number(b.size) || 0));
       g.add = g.rows.reduce((s, r) => s + (Number(r.addQty) || 0), 0);
       g.out = g.rows.reduce((s, r) => s + (Number(r.outQty) || 0), 0);
+      /* المقاسات والكميات منفصلتين بعمودين، وبنفس الترتيب في الاثنين حتى
+         يبقى كل مقاس مقرونًا بكميته. sizesLabel (المقاس×الكمية) يبقى كما هو
+         للطباعة والتصدير ونصوص الحذف. */
+      g.sizesOnly = g.rows.map((r) => fmtNum(r.size == null ? '—' : r.size)).join('، ');
+      g.qtysOnly = g.rows.map((r) => fmtNum(r.addQty || r.outQty || 0)).join('، ');
       g.sizesLabel = g.rows.map((r) => `${fmtNum(r.size == null ? '—' : r.size)}×${fmtNum(r.addQty || r.outQty || 0)}`).join('، ');
     }
     groups.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.rows[0].id || 0) - (a.rows[0].id || 0)));
@@ -325,6 +330,9 @@
     document.querySelectorAll('.nav-item').forEach((n) => {
       n.classList.toggle('active', n.dataset.route === target);
     });
+    /* المسار الحالي على <body> ليتحكم في عناصر الهيكل العامة (زر تسجيل البكر
+       العائم في الشريط السفلي يظهر في مكانه فقط) */
+    try { document.body.dataset.route = target; } catch (e2) { /* ignore */ }
     document.title = `${routeTitle(target)} — ${t('appName')}`;
     /* اسم القسم الحالي في الشريط العلوي — وفق مواصفة الهيكل العام (ERP Shell) */
     const sec = document.getElementById('topbar-section');
@@ -531,6 +539,7 @@
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const errBox = host.querySelector('#form-error');
+      if (!global.PERM.requireWrite()) return;
       errBox.textContent = '';
       const quality = qSel.value.trim();
       const gsm = gsmIn.value ? Number(gsmIn.value) : null;
@@ -848,6 +857,7 @@
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const errBox = host.querySelector('#bi-error');
+      if (!global.PERM.requireWrite()) return;
       errBox.textContent = '';
       const date = host.querySelector('#bi-date').value;
       const customer = host.querySelector('#bi-customer').value.trim();
@@ -989,7 +999,7 @@
     let tblf = null;
     let colFilter = {};
     let colSort = { col: -1, dir: 1 };
-    const NUM_COLS = new Set([2, 3, 7, 8]); /* الجرام / الوزن / إضافة / صرف */
+    const NUM_COLS = new Set([2, 3, 8, 9]); /* الجرام / الوزن / إضافة / صرف */
 
     function groupDisplayValue(g, colIdx) {
       const ws = [...new Set(g.rows.map((r) => (r.weight == null || r.weight === '') ? null : Number(r.weight)))];
@@ -998,12 +1008,13 @@
         case 1: return productFamily(g.quality);
         case 2: return g.gsm == null ? '' : String(g.gsm);
         case 3: return (ws.length === 1 && ws[0] != null) ? String(ws[0]) : '—';
-        case 4: return g.sizesLabel || '';
-        case 5: return canonicalCustomer(g.customer) || '';
-        case 6: return g.permitNo || '';
-        case 7: return g.add ? String(g.add) : '';
-        case 8: return g.out ? String(g.out) : '';
-        case 9: return g.settlement || '';
+        case 4: return g.sizesOnly || '';
+        case 5: return g.qtysOnly || '';
+        case 6: return canonicalCustomer(g.customer) || '';
+        case 7: return g.permitNo || '';
+        case 8: return g.add ? String(g.add) : '';
+        case 9: return g.out ? String(g.out) : '';
+        case 10: return g.settlement || '';
         default: return '';
       }
     }
@@ -1066,15 +1077,16 @@
           <thead><tr>
             <th>${t('date')}</th><th>${t('quality')}</th><th>${t('gsm')}</th>
             <th>${t('rollWeight')}</th>
-            <th>${lang ? 'المقاسات والكميات' : 'Sizes & quantities'}</th>
+            <th>${lang ? 'المقاسات' : 'Sizes'}</th>
+            <th class="num">${lang ? 'الكميات' : 'Quantities'}</th>
             <th>${t('customer')}</th><th>${t('permit')}</th>
             <th class="num">${t('addQty')}</th><th class="num">${t('outQty')}</th>
             <th>${t('settlement')}</th><th class="actions-cell">${t('actions')}</th>
           </tr></thead>
           <tbody>${slice.length ? slice.map(groupRowHtml).join('') :
-            `<tr><td colspan="11" class="empty">${esc(t('emptyState'))}</td></tr>`}</tbody>
+            `<tr><td colspan="12" class="empty">${esc(t('emptyState'))}</td></tr>`}</tbody>
           <tfoot><tr>
-            <td colspan="7">${t('total')} (${fmtNum(total)} ${lang ? 'حركة' : 'movements'} — ${fmtNum(nRows)} ${lang ? 'سطر' : 'rows'})</td>
+            <td colspan="8">${t('total')} (${fmtNum(total)} ${lang ? 'حركة' : 'movements'} — ${fmtNum(nRows)} ${lang ? 'سطر' : 'rows'})</td>
             <td class="num">${fmtNum(sumAdd)}</td><td class="num">${fmtNum(sumOut)}</td>
             <td colspan="2"></td>
           </tr></tfoot>
@@ -1091,7 +1103,7 @@
       else tblf = global.TBLF.attach({
         table: host2.querySelector('table'),
         remote: true,
-        skipCols: [10],
+        skipCols: [11], /* عمود الإجراءات — بعد فصل المقاسات عن الكميات */
         numericCols: [2, 3, 7, 8],
         getValues(colIdx) {
           const seen = new Map();
@@ -1107,6 +1119,7 @@
         btn.addEventListener('click', async () => {
           const key = btn.dataset.key;
           const act = btn.dataset.act;
+          if (!global.PERM.requireWrite()) return;
           const group = curGroups.find((g) => g.key === key);
           if (!group) return;
           /* the list view may show only one side of a mixed movement —
@@ -1179,7 +1192,8 @@
         <td data-label="${t('quality')}">${esc(productFamily(g.quality))} ${voidBadge}${incomplete}</td>
         <td data-label="${t('gsm')}">${g.gsm == null ? '—' : fmtNum(g.gsm)}</td>
         <td data-label="${t('rollWeight')}">${groupWeightLabel(g)}</td>
-        <td data-label="${lang ? 'المقاسات والكميات' : 'Sizes'}"><span class="sizes-label">${esc(g.sizesLabel)}</span> ${multi}</td>
+        <td data-label="${lang ? 'المقاسات' : 'Sizes'}" title="${esc(g.sizesLabel)}"><span class="sizes-label">${esc(g.sizesOnly || '—')}</span> ${multi}</td>
+        <td class="num" data-label="${lang ? 'الكميات' : 'Quantities'}" title="${esc(g.sizesLabel)}">${esc(g.qtysOnly || '—')}</td>
         <td data-label="${t('customer')}">${esc(canonicalCustomer(g.customer) || '')}</td>
         <td data-label="${t('permit')}">${esc(g.permitNo || '')}</td>
         <td class="num pos" data-label="${t('addQty')}">${g.add ? fmtNum(g.add) : ''}</td>
@@ -1259,8 +1273,8 @@
       updateProductionView();
       printBtn.addEventListener('click', () => {
         const isOutLog = opts.dailyKind === 'out';
-        const headers = [t('date'), t('quality'), t('gsm'), t('rollWeight'), lang ? 'المقاسات والكميات' : 'Sizes & quantities', t('customer'), t('permit'), isOutLog ? t('outQty') : t('addQty')];
-        const printRows = curGroups.map((g) => [fmtDate(g.date), productFamily(g.quality), g.gsm == null ? '—' : fmtNum(g.gsm), groupWeightLabel(g), g.sizesLabel, canonicalCustomer(g.customer) || '', g.permitNo || '', fmtNum(isOutLog ? g.out : g.add)]);
+        const headers = [t('date'), t('quality'), t('gsm'), t('rollWeight'), lang ? 'المقاسات' : 'Sizes', lang ? 'الكميات' : 'Quantities', t('customer'), t('permit'), isOutLog ? t('outQty') : t('addQty')];
+        const printRows = curGroups.map((g) => [fmtDate(g.date), productFamily(g.quality), g.gsm == null ? '—' : fmtNum(g.gsm), groupWeightLabel(g), g.sizesOnly || '', g.qtysOnly || '', canonicalCustomer(g.customer) || '', g.permitNo || '', fmtNum(isOutLog ? g.out : g.add)]);
         const totalBales = curGroups.reduce((s,g) => s + (isOutLog ? g.out : g.add), 0);
         const label = isOutLog ? (lang ? 'حركات الصرف' : 'Withdrawal movements') : (lang ? 'الإنتاج' : 'production');
         App.printModel({
@@ -1307,6 +1321,7 @@
     openModal(node, { title: lang ? 'تعديل حركة (التعديل مسجل في سجل التدقيق)' : 'Edit transaction (audited)', wide: true });
     node.querySelector('#e-cancel').addEventListener('click', closeModal);
     node.querySelector('#e-save').addEventListener('click', async () => {
+      if (!global.PERM.requireWrite()) return;
       try {
         await global.TX.updateTransaction(txRow.id, {
           date: node.querySelector('#e-date').value,
@@ -1473,8 +1488,9 @@
 
     host.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.nav)));
     const imp = host.querySelector('#btn-import-dash');
-    if (imp) imp.addEventListener('click', () => global.BACKUP.openImportDialog());
+    if (imp) imp.addEventListener('click', () => { if (global.PERM.requireWrite()) global.BACKUP.openImportDialog(); });
     host.querySelector('#btn-new-dash').addEventListener('click', () => {
+      if (!global.PERM.requireWrite()) return;
       App.pendingEdit = null;
       navigate('reels-add');
     });
@@ -1642,6 +1658,7 @@
         </td></tr>`).join('') : `<tr><td colspan="5" class="empty">${ar2() ? 'لا يوجد عملاء' : 'no customers'}</td></tr>`;
       host.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => editCustomer(Number(b.dataset.edit))));
       host.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+        if (!global.PERM.requireWrite()) return;
         const rec = (await global.DB.getAll('customers')).find((c) => c.id === Number(b.dataset.del));
         if (!rec) return;
         const used = rows.some((r) => r.name === rec.name && r.permits > 0);
@@ -1654,6 +1671,7 @@
       }));
     }
     function editCustomer(id) {
+      if (!global.PERM.requireWrite()) return;
       const isNew = !id;
       const rec = isNew ? null : null; /* loaded async below */
       global.DB.getAll('customers').then((saved) => {
@@ -1671,6 +1689,7 @@
         openModal(node, { title: isNew ? (ar2() ? 'عميل جديد' : 'New customer') : (ar2() ? 'تعديل عميل' : 'Edit customer') });
         node.querySelector('#c-cancel').addEventListener('click', closeModal);
         node.querySelector('#c-save').addEventListener('click', async () => {
+          if (!global.PERM.requireWrite()) return;
           const name = node.querySelector('#c-name').value.trim();
           if (!name) { node.querySelector('#c-err').textContent = ar2() ? 'الاسم مطلوب' : 'name required'; return; }
           const dup = saved.find((c) => c.name === name && (!cur || c.id !== cur.id));
@@ -1693,6 +1712,9 @@
 
   /* ---------------- مهاجرات آمنة (تعمل مرة واحدة، لا تمس شيئًا إلا بمراجعة) ---------------- */
   async function runSafeMigrations() {
+    /* a read-only account records nothing: the data it reads came from the
+       shared database already migrated by the admin's device */
+    if (global.PERM && typeof global.PERM.canWrite === 'function' && !global.PERM.canWrite()) return;
     /* 1) تصحيح وحدة الوزن: عمود «الوزن» في انتاج و مبيعات بالأطنان (تم
        التحقق مقابل ملف التفاصيل: إنتاج 2025-01-01 = 51.5 طن = 51,500 كجم).
        السجلات القديمة المستوردة كانت تُخزن كما هي — تحول ×1000 إلى كجم

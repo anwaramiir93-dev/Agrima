@@ -181,6 +181,7 @@
       openModal(node, { title: isCompany ? 'إضافة شركة للخطة' : 'إضافة جرام للخطة' });
       node.querySelector('#ml-cancel-new').addEventListener('click', closeModal);
       node.querySelector('#ml-save-new').addEventListener('click', async () => {
+      if (!global.PERM.requireWrite()) return;
         const value = node.querySelector('#ml-new-value').value.trim();
         if (!value || (isCompany && currentPlan().companies.some((c) => clean(c.name) === clean(value))) ||
             (!isCompany && (!Number.isFinite(Number(value)) || Number(value) <= 0 || currentPlan().gsms.some((g) => Number(g.value) === Number(value))))) {
@@ -283,6 +284,7 @@
         openModal(node, { title: 'تعديل اسم الشركة' });
         node.querySelector('#ml-rename-cancel').addEventListener('click', closeModal);
         node.querySelector('#ml-rename-save').addEventListener('click', async () => {
+        if (!global.PERM.requireWrite()) return;
           const name = node.querySelector('#ml-rename').value.trim();
           if (!name || plan.companies.some((c) => c.id !== company.id && clean(c.name) === clean(name))) return;
           company.name = name;
@@ -317,7 +319,7 @@
         }).join('');
         return '<tr><th>' + esc(c.name) + '</th>' + cells + '<td>' + fmtNum(plan.gsms.reduce((s, g) => s + num(plan.targets[c.id + '|' + g.id]), 0)) + '</td></tr>';
       }).join('');
-      const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(winTitle) + '</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111}h2{text-align:center}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #555;padding:7px;text-align:center}th{background:#eee}.meta{margin:12px 0;display:flex;gap:20px;justify-content:space-between}.foot{margin-top:18px;border-top:1px solid #777;padding-top:5px;font-size:8px;text-align:center}</style></head><body><h2>خطة تحميل الشهر — ' + esc(plan.month) + '</h2><div class="meta"><span>الصنف: ' + esc(plan.product || '—') + '</span><span>إجمالي المستهدف: ' + fmtNum(totals.target) + ' طن</span><span>المنفذ: ' + fmtNum(totals.actual) + ' طن</span><span>المتبقي: ' + fmtNum(totals.remaining) + ' طن</span><span>إنتاج الرول الكامل: ' + fmtNum(plan.fullRollProductionTons) + ' طن</span></div><table><thead><tr><th>الشركة</th>' + plan.gsms.map((g) => '<th>' + fmtNum(g.value) + ' جرام<br>المستهدف / المنفذ</th>').join('') + '<th>إجمالي المستهدف</th></tr></thead><tbody>' + rows + '</tbody></table><div class="foot">AMIRIX | Smart Paper Manufacturing ERP — All Rights Reserved © 2026</div><script>window.onload=()=>window.print()<\/script></body></html>';
+      const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(winTitle) + '</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111}h2{text-align:center}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #555;padding:7px;text-align:center}th{background:#eee}.meta{margin:12px 0;display:flex;gap:20px;justify-content:space-between}.foot{margin-top:18px;border-top:1px solid #777;padding-top:5px;font-size:8px;text-align:center}</style></head><body><h2>خطة تحميل الشهر — ' + esc(plan.month) + '</h2><div class="meta"><span>الصنف: ' + esc(plan.product || '—') + '</span><span>إجمالي المستهدف: ' + fmtNum(totals.target) + ' طن</span><span>المنفذ: ' + fmtNum(totals.actual) + ' طن</span><span>المتبقي: ' + fmtNum(totals.remaining) + ' طن</span><span>إنتاج الرول الكامل: ' + fmtNum(plan.fullRollProductionTons) + ' طن</span></div><table><thead><tr><th>الشركة</th>' + plan.gsms.map((g) => '<th>' + fmtNum(g.value) + ' جرام<br>المستهدف / المنفذ</th>').join('') + '<th>إجمالي المستهدف</th></tr></thead><tbody>' + rows + '</tbody></table><div class="foot">AMIRIX | Smart Paper Manufacturing ERP — All Rights Reserved © 2027</div><script>window.onload=()=>window.print()<\/script></body></html>';
       const popup = global.open('', '_blank');
       if (!popup) { toast('اسمح بفتح نافذة الطباعة من المتصفح.', 'info'); return; }
       popup.document.open(); popup.document.write(html); popup.document.close();

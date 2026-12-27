@@ -110,6 +110,7 @@
           openModal(node, { title: cur ? (ar() ? 'تعديل بيانات العميل' : 'Edit customer') : (ar() ? 'عميل جديد' : 'New customer') });
           node.querySelector('#c-cancel').addEventListener('click', closeModal);
           node.querySelector('#c-save').addEventListener('click', async () => {
+          if (!global.PERM.requireWrite()) return;
             const name = node.querySelector('#c-name').value.trim();
             const notes = node.querySelector('#c-notes').value.trim();
             const err = node.querySelector('#c-err');
@@ -244,6 +245,7 @@
       }
       host.querySelector('#cp-back').addEventListener('click', () => App.navigate('customers'));
       host.querySelector('#cp-edit').addEventListener('click', () => {
+      if (!global.PERM.requireWrite()) return;
         const node = el('<div><label class="field"><span>' + (ar() ? 'اسم العميل' : 'Customer name') + '</span><input id="cp-name" value="' + esc(rec ? rec.name : name) + '"></label>' +
           '<label class="field"><span>' + t('notes') + '</span><input id="cp-notes" value="' + esc(rec ? rec.notes || '' : '') + '"></label>' +
           '<div class="cp-edit-grid"><label class="field"><span>مسؤول التواصل</span><input id="cp-contact" value="' + esc(rec ? rec.contactPerson || '' : '') + '"></label>' +
@@ -254,6 +256,7 @@
         openModal(node, { title: ar() ? 'تعديل بيانات العميل' : 'Edit customer' });
         node.querySelector('#cp-cancel').addEventListener('click', closeModal);
         node.querySelector('#cp-save').addEventListener('click', async () => {
+        if (!global.PERM.requireWrite()) return;
           const newName = node.querySelector('#cp-name').value.trim();
           const notes = node.querySelector('#cp-notes').value.trim();
           if (!newName) { node.querySelector('#cp-error').textContent = ar() ? 'الاسم مطلوب' : 'Name required'; return; }
@@ -415,6 +418,7 @@
         openModal(node, { title: editIndex == null ? 'إضافة احتياج شهري' : 'تعديل الاحتياج الشهري' });
         node.querySelector('#cp-need-cancel').addEventListener('click', closeModal);
         node.querySelector('#cp-need-save').addEventListener('click', async () => {
+        if (!global.PERM.requireWrite()) return;
           const quality = node.querySelector('#cp-need-quality').value.trim();
           const gsm = Number(node.querySelector('#cp-need-gsm').value);
           const size = Number(node.querySelector('#cp-need-size').value);

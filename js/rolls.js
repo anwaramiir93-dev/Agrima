@@ -158,6 +158,7 @@
 
     host.querySelector('#ra-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if (!global.PERM.requireWrite()) return;
       const errBox = host.querySelector('#ra-error');
       errBox.textContent = '';
       const rows = readRows();
@@ -565,6 +566,7 @@
       openModal(node, { title: ar() ? `تعديل بكرة ${fmtNum(reel.rollNo)}/${fmtNum(reel.reelNo)}` : 'Edit reel' });
       node.querySelector('#er-cancel').addEventListener('click', closeModal);
       node.querySelector('#er-save').addEventListener('click', async () => {
+      if (!global.PERM.requireWrite()) return;
         try {
           await global.TX.updateReel(reel.id, {
             reelNo: node.querySelector('#er-no').value,

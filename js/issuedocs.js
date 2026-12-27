@@ -206,36 +206,41 @@
   /* ================= أذون الصرف — list page ================= */
   function renderIssuedocs(host) {
     host.innerHTML = `
-      <div class="page-head"><h2>${esc(t('issuedocs'))}</h2>
+      <div class="page-head"><h2>${ar() ? 'أذون الصرف (المبيعات)' : 'Issue permits (sales)'}</h2>
         <div class="head-actions">
+          <button class="btn btn-ghost" type="button" id="doc-view-toggle">${ar() ? 'عرض السجل بالكامل' : 'Show full history'}</button>
           ${PERM.can('add') || PERM.can('addPermit') ? `<button class="btn btn-primary" id="docs-new">+ ${ar() ? 'إذن صرف جديد' : 'New issue permit'}</button>` : ''}
           ${PERM.can('importExport') ? `<button class="btn btn-ghost" id="docs-exp">${t('exportExcel')}</button>` : ''}
         </div></div>
-      <div class="card filters">
-        <input type="text" id="doc-q" placeholder="${ar() ? 'بحث برقم الإذن أو اسم العميل…' : 'Search voucher no. / customer…'}">
-        <div class="doc-day-controls" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <button class="btn btn-ghost" type="button" id="doc-prev-day" title="${ar() ? 'اليوم السابق' : 'Previous day'}">‹</button>
-          <input type="date" id="doc-day" title="${ar() ? 'تاريخ الأذون' : 'Permits date'}" value="${todayISO()}">
-          <button class="btn btn-ghost" type="button" id="doc-next-day" title="${ar() ? 'اليوم التالي' : 'Next day'}">›</button>
-          <button class="btn btn-ghost" type="button" id="doc-view-toggle">${ar() ? 'عرض السجل بالكامل' : 'Show full history'}</button>
+      <div class="card filters doc-filters">
+        <div class="doc-filters-row">
+          <input type="text" id="doc-q" placeholder="${ar() ? 'بحث برقم الإذن أو اسم العميل…' : 'Search voucher no. / customer…'}">
+          <select id="doc-cls">
+            <option value="">${t('classification')}</option>
+            <option value="ض">${t('tax')}</option>
+            <option value="غ">${t('nontax')}</option>
+          </select>
+          <select id="doc-status">
+            <option value="">${ar() ? 'الحالة' : 'Status'}</option>
+            <option value="approved">${ar() ? 'معتمد' : 'approved'}</option>
+            <option value="draft">${ar() ? 'مسودة' : 'draft'}</option>
+          </select>
+          <button class="btn btn-ghost" id="doc-clear">${t('reset')}</button>
         </div>
-        <input type="date" id="doc-from" title="${t('from')}" style="display:none">
-        <input type="date" id="doc-to" title="${t('to')}" style="display:none">
-        <select id="doc-cls">
-          <option value="">${t('classification')}: ${t('all')}</option>
-          <option value="ض">${t('tax')}</option>
-          <option value="غ">${t('nontax')}</option>
-        </select>
-        <select id="doc-status">
-          <option value="">${ar() ? 'الحالة: الكل' : 'Status: all'}</option>
-          <option value="approved">${ar() ? 'معتمد' : 'approved'}</option>
-          <option value="draft">${ar() ? 'مسودة' : 'draft'}</option>
-        </select>
-        <select id="doc-sort">
-          <option value="new">${t('newest')}</option>
-          <option value="old">${t('oldest')}</option>
-        </select>
-        <button class="btn btn-ghost" id="doc-clear">${t('reset')}</button>
+        <div class="doc-date-row">
+          <div class="doc-day-controls">
+            <button class="btn btn-ghost doc-day-btn" type="button" id="doc-prev-day" title="${ar() ? 'اليوم السابق' : 'Previous day'}" aria-label="${ar() ? 'اليوم السابق' : 'Previous day'}">‹</button>
+            <label class="doc-date-field" for="doc-day">
+              <span class="doc-date-text" id="doc-day-text"></span>
+              <input type="date" id="doc-day" title="${ar() ? 'تاريخ الأذون' : 'Permits date'}" value="${todayISO()}">
+            </label>
+            <button class="btn btn-ghost doc-day-btn" type="button" id="doc-next-day" title="${ar() ? 'اليوم التالي' : 'Next day'}" aria-label="${ar() ? 'اليوم التالي' : 'Next day'}">›</button>
+          </div>
+          <select id="doc-sort" title="${ar() ? 'الترتيب' : 'Order'}">
+            <option value="new">${t('newest')}</option>
+            <option value="old">${t('oldest')}</option>
+          </select>
+        </div>
       </div>
       <div class="card table-wrap" id="doc-table-host"></div>`;
 
@@ -284,8 +289,9 @@
     function applyFilters() {
       const q = host.querySelector('#doc-q').value.trim().toLowerCase();
       const day = host.querySelector('#doc-day').value || todayISO();
-      const from = docsViewMode === 'day' ? day : host.querySelector('#doc-from').value;
-      const to = docsViewMode === 'day' ? day : host.querySelector('#doc-to').value;
+      /* «عرض السجل بالكامل» = بلا حدّ تاريخي. لا خانات من/إلى في الشريط. */
+      const from = docsViewMode === 'day' ? day : '';
+      const to = docsViewMode === 'day' ? day : '';
       const cls = host.querySelector('#doc-cls').value;
       const status = host.querySelector('#doc-status').value;
       const sort = host.querySelector('#doc-sort').value;
@@ -326,9 +332,9 @@
           <tbody>${slice.length ? slice.map(docRowHtml).join('') :
             `<tr><td colspan="8" class="empty">${ar() ? 'لا توجد أذون صرف مطابقة' : 'No matching issue permits'}</td></tr>`}</tbody>
           <tfoot><tr>
-            <td colspan="5">${t('total')} (${fmtNum(total)} ${ar() ? 'إذن' : 'permits'})</td>
-            <td class="num">${fmtNum(rolls)}</td>
-            <td class="num">${fmtNum(weights, 3)}</td><td></td>
+            <td colspan="5" data-label="">${t('total')} (${fmtNum(total)} ${ar() ? 'إذن' : 'permits'})</td>
+            <td class="num" data-label="${t('totalRolls')}">${fmtNum(rolls)}</td>
+            <td class="num" data-label="${t('voucherWeight')} (${t('kg')})">${fmtNum(weights, 3)}</td><td data-label=""></td>
           </tr></tfoot>
         </table>
         ${pages > 1 ? `<div class="pager">
@@ -440,12 +446,39 @@
 
     const dayInput = host.querySelector('#doc-day');
     const toggleViewBtn = host.querySelector('#doc-view-toggle');
+    /* على الشاشات الواسعة يقف الترتيب في سطر الفلاتر نفسه؛ على الموبايل ينزل
+       إلى سطر التاريخ حتى يظل سطر الفلاتر سطرًا واحدًا بلا عنصر منفرد */
+    const sortSel = host.querySelector('#doc-sort');
+    const clearBtn = host.querySelector('#doc-clear');
+    const filtersRow = host.querySelector('.doc-filters-row');
+    const dateRow = host.querySelector('.doc-date-row');
+    const wideFilters = () => !global.matchMedia || global.matchMedia('(min-width: 561px)').matches;
+    const placeSort = () => {
+      if (!sortSel) return;
+      if (wideFilters()) {
+        if (sortSel.parentElement !== filtersRow) filtersRow.insertBefore(sortSel, clearBtn);
+      } else {
+        /* الموبايل: الترتيب يروح لرأس الصفحة مع زر عرض السجل، فيبقى سطر
+           التاريخ فيه التاريخ وحده في منتصف الشاشة */
+        const actions = host.querySelector('.head-actions');
+        if (actions && sortSel.parentElement !== actions) actions.insertBefore(sortSel, actions.firstChild);
+      }
+    };
+    placeSort();
+    try {
+      const mq = global.matchMedia && global.matchMedia('(min-width: 561px)');
+      if (mq) { if (mq.addEventListener) mq.addEventListener('change', placeSort); else if (mq.addListener) mq.addListener(placeSort); }
+    } catch (e2) { /* ignore */ }
+    const dayText = host.querySelector('#doc-day-text');
+    const dateField = host.querySelector('.doc-date-field');
     function syncDocsViewControls() {
-      dayInput.style.display = docsViewMode === 'day' ? '' : 'none';
-      host.querySelector('#doc-prev-day').style.display = docsViewMode === 'day' ? '' : 'none';
-      host.querySelector('#doc-next-day').style.display = docsViewMode === 'day' ? '' : 'none';
-      host.querySelector('#doc-from').style.display = docsViewMode === 'all' ? '' : 'none';
-      host.querySelector('#doc-to').style.display = docsViewMode === 'all' ? '' : 'none';
+      const day = dayInput.value || todayISO();
+      if (dayText) {
+        dayText.textContent = docsViewMode === 'day'
+          ? global.UI.fmtDate(day)
+          : (ar() ? 'كل الأذون' : 'All permits');
+      }
+      if (dateField) dateField.classList.toggle('is-all', docsViewMode !== 'day');
       toggleViewBtn.textContent = docsViewMode === 'day'
         ? (ar() ? 'عرض السجل بالكامل' : 'Show full history')
         : (ar() ? 'عرض اليوم المحدد' : 'Show selected day');
@@ -466,7 +499,11 @@
       ].join('-');
       applyFilters();
     });
-    dayInput.addEventListener('change', applyFilters);
+    dayInput.addEventListener('change', () => {
+      if (docsViewMode !== 'day') { docsViewMode = 'day'; }
+      syncDocsViewControls();
+      applyFilters();
+    });
     toggleViewBtn.addEventListener('click', () => {
       docsViewMode = docsViewMode === 'day' ? 'all' : 'day';
       syncDocsViewControls();
@@ -474,13 +511,11 @@
     });
     syncDocsViewControls();
     host.querySelector('#doc-q').addEventListener('input', applyFilters);
-    host.querySelector('#doc-from').addEventListener('change', applyFilters);
-    host.querySelector('#doc-to').addEventListener('change', applyFilters);
     host.querySelector('#doc-cls').addEventListener('change', applyFilters);
     host.querySelector('#doc-status').addEventListener('change', applyFilters);
     host.querySelector('#doc-sort').addEventListener('change', applyFilters);
     host.querySelector('#doc-clear').addEventListener('click', () => {
-      ['#doc-q', '#doc-from', '#doc-to', '#doc-cls', '#doc-status'].forEach((s) => { host.querySelector(s).value = ''; });
+      ['#doc-q', '#doc-cls', '#doc-status'].forEach((s) => { host.querySelector(s).value = ''; });
       dayInput.value = todayISO();
       docsViewMode = 'day';
       syncDocsViewControls();
@@ -967,6 +1002,7 @@
     });
 
     host.querySelector('#bi-draft').addEventListener('click', async () => {
+    if (!global.PERM.requireWrite()) return;
       const errBox = host.querySelector('#bi-error');
       errBox.textContent = '';
       const doc = readDoc();
@@ -1140,9 +1176,10 @@
       </div>`;
 
     host.querySelector('#docv-print').addEventListener('click', () => window.print());
-    host.querySelector('#docv-edit').addEventListener('click', () => { App.pendingEdit = d; App.navigate('baker-issue'); });
+    host.querySelector('#docv-edit').addEventListener('click', () => { if (!global.PERM.requireWrite()) return; App.pendingEdit = d; App.navigate('baker-issue'); });
     const approveBtn = host.querySelector('#docv-approve');
     if (approveBtn) approveBtn.addEventListener('click', async () => {
+    if (!global.PERM.requireWrite()) return;
       const ok = await confirmDialog({
         title: ar() ? 'اعتماد إذن الصرف' : 'Approve permit',
         message: ar() ? `اعتماد الإذن "${d.permitNo}" وخصم ${fmtNum(d.totalRolls)} بكرة من الرصيد؟` : 'Approve?',

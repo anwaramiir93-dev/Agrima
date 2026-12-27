@@ -253,6 +253,7 @@
     });
 
     runBtn.addEventListener('click', async () => {
+    if (!global.PERM.requireWrite()) return;
       if (!parsed) return;
       const total = runBtn.dataset.rows || '0';
       if (!global.confirm('هيتم استبدال كل البيانات على هذا الجهاز بمحتوى الملفات (' + total + ' سطر). ' +

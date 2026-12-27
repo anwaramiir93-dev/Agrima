@@ -144,6 +144,11 @@
     if (codeRanges.length) {
       subtitle.push((ar() ? 'نطاق الكود: ' : 'Code range: ') + codeRanges.join(' — '));
     }
+    /* الكمية المحوّلة التي حُسبت في حجز العميل المستلم لا تُحسب مرتين في الإجمالي */
+    if (totals.moved > 0) {
+      subtitle.push((ar() ? 'منها ' : 'incl. ') + global.UI.fmtNum(totals.moved)
+        + (ar() ? ' بكرة محوّلة لعميل آخر — محسوبة في حجز العميل المستلم' : ' reels transferred to another customer — counted in the receiver booking'));
+    }
     subtitle.push(labels.printedAt + ': ' + dateText());
 
     const num = (v) => global.UI.fmtNum(v);

@@ -443,6 +443,7 @@
       if (nonIn) nonIn.value = n.nontax;
     });
     host.querySelector('#set-save-seq').addEventListener('click', async () => {
+    if (!global.PERM.requireWrite()) return;
       const taxIn = host.querySelector('#set-seq-tax');
       const nonIn = host.querySelector('#set-seq-nontax');
       const setSeq = async (key, input, cls) => {
@@ -475,6 +476,7 @@
     });
 
     host.querySelector('#set-save-co').addEventListener('click', async () => {
+    if (!global.PERM.requireWrite()) return;
       await global.DB.setSetting('companyName', host.querySelector('#set-company').value.trim());
       App.state.settings.companyName = host.querySelector('#set-company').value.trim();
       toast(lang() ? 'تم الحفظ' : 'saved', 'ok');
@@ -486,6 +488,7 @@
       App.navigate(App.currentRoute());
     });
     host.querySelector('#set-save-wf').addEventListener('click', async () => {
+    if (!global.PERM.requireWrite()) return;
       const v = Number(host.querySelector('#set-wf').value);
       if (!v || v <= 0) { toast(lang() ? 'قيمة غير صالحة' : 'invalid value', 'err'); return; }
       await global.DB.setSetting('weightFactor', v);
@@ -493,6 +496,7 @@
       toast(lang() ? 'تم تحديث معامل الوزن' : 'saved', 'ok');
     });
     host.querySelector('#set-wipe').addEventListener('click', async () => {
+    if (!global.PERM.requireWrite()) return;
       const word = lang() ? 'احذف' : 'DELETE';
       const node = el(`<div>
         <p class="confirm-msg">${lang()
@@ -508,6 +512,7 @@
       input.addEventListener('input', () => { node.querySelector('#wipe-yes').disabled = input.value.trim() !== word; });
       node.querySelector('#wipe-no').addEventListener('click', closeModal);
       node.querySelector('#wipe-yes').addEventListener('click', async () => {
+      if (!global.PERM.requireWrite()) return;
         await global.DB.wipeAll();
         await global.DB.logAudit({ entity: 'database', action: 'delete', entityId: null, before: null, after: null, details: 'wipe all' });
         closeModal();
@@ -613,7 +618,10 @@
       <p class="muted small data-links">${lang() ? 'سجل العمليات في شاشته: ' : 'The activity log has its own screen: '}<a href="#audit">${lang() ? 'سجل العمليات' : 'Activity log'}</a> · ${lang() ? 'حذف البيانات نهائيًا من ' : 'Permanent deletion lives in '}<a href="#settings">${lang() ? 'الإعدادات' : 'Settings'}</a>.</p>`;
     host.querySelector('#ie-dl').addEventListener('click', downloadBackup);
     host.querySelector('#ie-restore').addEventListener('click', () => host.querySelector('#ie-file').click());
-    host.querySelector('#ie-file').addEventListener('change', (e) => { if (e.target.files[0]) restoreBackup(e.target.files[0]); });
+    host.querySelector('#ie-file').addEventListener('change', (e) => {
+      if (!global.PERM.requireWrite()) return;
+      if (e.target.files[0]) restoreBackup(e.target.files[0]);
+    });
 
     /* شريط المزامنة: نسبة الصفوف التي وصلت الخادم فعلًا، لا نسبة الطلبات */
     let syncTimer = null;
@@ -682,9 +690,9 @@
           : `Last details import: ${li.at} — ${li.fileName}`;
       }
     });
-    host.querySelector('#ie-bal-replace').addEventListener('click', () => openImportDialog());
-    host.querySelector('#ie-wh').addEventListener('click', () => openWarehouseDialog());
-    host.querySelector('#ie-wh-update').addEventListener('click', () => openRollUpdateDialog());
+    host.querySelector('#ie-bal-replace').addEventListener('click', () => { if (global.PERM.requireWrite()) openImportDialog(); });
+    host.querySelector('#ie-wh').addEventListener('click', () => { if (global.PERM.requireWrite()) openWarehouseDialog(); });
+    host.querySelector('#ie-wh-update').addEventListener('click', () => { if (global.PERM.requireWrite()) openRollUpdateDialog(); });
     host.querySelector('#ie-exp-all').addEventListener('click', async () => {
       const btn = host.querySelector('#ie-exp-all');
       if (btn) btn.disabled = true;

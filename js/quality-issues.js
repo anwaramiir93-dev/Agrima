@@ -43,6 +43,7 @@
       node.querySelector('#qf-add-row').addEventListener('click',()=>addRow({}));
       node.querySelector('#qf-cancel').addEventListener('click',closeModal);
       node.querySelector('#qf-save').addEventListener('click',async()=>{
+      if (!global.PERM.requireWrite()) return;
         const val=s=>node.querySelector(s).value.trim();
         const date=val('#qf-date'),problem=val('#qf-problem'),notes=val('#qf-notes');
         const lines=[...rows.children].map(row=>{const v=k=>row.querySelector('[data-k="'+k+'"]').value.trim();return {size:Number(v('size')),gram:Number(v('gram')),qty:Number(v('qty')),quality:v('quality'),company:v('company'),_size:v('size'),_gram:v('gram'),_qty:v('qty')};});

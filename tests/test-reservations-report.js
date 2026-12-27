@@ -274,7 +274,8 @@ function addReservation({ id, seq, customer, createdAt, date, items, cancelled }
     const htmlPrint = RESV.unifiedTableHtml(rows, { actions: false });
     eq((htmlPrint.match(/<th[ >]/g) || []).length, 5, 'print mode: exactly 5 columns');
     const empty = RESV.unifiedTableHtml([], { actions: false });
-    ok(empty.includes('لا توجد حجوزات في هذا اليوم'), 'empty-state message');
+    /* النص تغيّر مع إعادة التسمية في 23/12: «متابعات» بدل «حجوزات» */
+    ok(empty.includes('لا توجد متابعات في هذا اليوم'), 'empty-state message');
   });
 
   /* ---------- 12) لا بيانات: أصفار بلا أخطاء ---------- */

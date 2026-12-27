@@ -6,7 +6,7 @@
    ========================================================================= */
 'use strict';
 
-const CACHE = 'agrima-v170-nodatelabel';
+const CACHE = 'agrima-v172-year2027';
 
 const PRECACHE = [
   './',
@@ -23,11 +23,11 @@ const PRECACHE = [
   './assets/fonts/cairo-latin.woff2',
   './assets/fonts/cairo-latin-ext.woff2',
   './js/calculations.js',
-  './js/database.js?v=v63-accountstore',
+  './js/database.js?v=v64-viewer',
   './js/agrima-cloud.js?v=v19-storefill',
   './js/agrima-ui.js?v=v12-ui',
   './js/agrima-legacy-import.js?v=v1',
-  './js/permissions.js?v=v60-reslabel',
+  './js/permissions.js?v=v61-viewer',
   './js/ui.js',
   './js/table-filters.js',
   './js/transactions.js?v=v53-nontax50',
@@ -39,7 +39,7 @@ const PRECACHE = [
   './js/quality-issues.js',
   './js/monthly-loading.js?v=v57-products',
   './js/issuedocs.js?v=v69-noconflict',
-  './js/reservations.js?v=v65-mutabaat',
+  './js/reservations.js?v=v66-rolltotal',
   './js/daily-production.js?v=v4-edit',
   './js/monthly-production.js',
   './js/daily-production-comparison.js',
